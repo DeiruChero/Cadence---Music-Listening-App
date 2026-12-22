@@ -1,0 +1,389 @@
+import { create } from 'zustand';
+
+import { getSetting, getTracksByIds, markTrackPlayed, setSetting } from '@/core/db/libraryRepo';
+import { findQueueBySource, getQueue, saveQueue } from '@/core/db/queueRepo';
+import { shuffleArray } from '@/core/format';
+import type { QueueSourceType, RepeatMode, Track } from '@/core/types';
+
+import { useLibraryStore } from '@/features/library/libraryStore';
+import { useSettingsStore } from '@/features/settings/settingsStore';
+
+import {
+  configureAudioSession,
+  getPlaylist,
+  loadPlaylist,
+  repeatToLoop,
+  syncLockScreen,
+} from './audioEngine';
+
+type PlayerState = {
+  ready: boolean;
+  queueId: string | null;
+  queueName: string;
+  sourceType: QueueSourceType;
+  sourceId: string | null;
+  tracks: Track[];
+  originalTracks: Track[];
+  currentIndex: number;
+  isPlaying: boolean;
+  positionMs: number;
+  durationMs: number;
+  shuffle: boolean;
+  repeatMode: RepeatMode;
+  sleepAt: number | null;
+  initialize: () => Promise<void>;
+  playCollection: (input: {
+    tracks: Track[];
+    startIndex?: number;
+    name: string;
+    sourceType: QueueSourceType;
+    sourceId?: string | null;
+    resumeIfSameSource?: boolean;
+  }) => Promise<void>;
+  restoreQueue: (queueId: string) => Promise<void>;
+  togglePlay: () => void;
+  next: () => void;
+  previous: () => void;
+  seekTo: (positionMs: number) => Promise<void>;
+  skipTo: (index: number) => void;
+  toggleShuffle: () => Promise<void>;
+  cycleRepeat: () => void;
+  playNext: (track: Track) => Promise<void>;
+  addToQueue: (track: Track) => Promise<void>;
+  removeFromQueue: (index: number) => Promise<void>;
+  setSleepTimer: (minutes: number | null) => void;
+  syncFromEngine: () => void;
+};
+
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let sleepTimer: ReturnType<typeof setInterval> | null = null;
+let lastCountedTrackId: string | null = null;
+
+function currentTrack(state: Pick<PlayerState, 'tracks' | 'currentIndex'>): Track | null {
+  return state.tracks[state.currentIndex] ?? null;
+}
+
+async function persistQueue(state: PlayerState) {
+  if (!state.queueId || state.tracks.length === 0) {
+    return;
+  }
+
+  await saveQueue({
+    id: state.queueId,
+    name: state.queueName,
+    sourceType: state.sourceType,
+    sourceId: state.sourceId,
+    currentIndex: state.currentIndex,
+    positionMs: state.positionMs,
+    shuffle: state.shuffle,
+    repeatMode: state.repeatMode,
+    trackIds: state.originalTracks.map((track) => track.id),
+  });
+  await setSetting('activeQueueId', state.queueId);
+  await useLibraryStore.getState().refresh();
+}
+
+function schedulePersist(get: () => PlayerState) {
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+  }
+  persistTimer = setTimeout(() => {
+    void persistQueue(get());
+  }, 400);
+}
+
+export const usePlayerStore = create<PlayerState>((set, get) => ({
+  ready: false,
+  queueId: null,
+  queueName: 'Now playing',
+  sourceType: 'custom',
+  sourceId: null,
+  tracks: [],
+  originalTracks: [],
+  currentIndex: 0,
+  isPlaying: false,
+  positionMs: 0,
+  durationMs: 0,
+  shuffle: false,
+  repeatMode: 'off',
+  sleepAt: null,
+  initialize: async () => {
+    try {
+      await configureAudioSession();
+      const playlist = getPlaylist();
+      playlist.addListener('playlistStatusUpdate', () => {
+        get().syncFromEngine();
+      });
+      setInterval(() => {
+        get().syncFromEngine();
+      }, 500);
+      playlist.addListener('trackChanged', ({ currentIndex }) => {
+        const state = get();
+        const track = state.tracks[currentIndex];
+        set({ currentIndex, positionMs: 0, durationMs: track?.durationMs ?? 0 });
+        if (track && track.id !== lastCountedTrackId) {
+          lastCountedTrackId = track.id;
+          void markTrackPlayed(track.id).then(() => useLibraryStore.getState().refresh());
+        }
+        syncLockScreen(track ?? null, playlist.playing);
+        schedulePersist(get);
+      });
+
+      const resume = useSettingsStore.getState().resumeOnLaunch;
+      const activeQueueId = await getSetting('activeQueueId');
+      if (resume && activeQueueId) {
+        await get().restoreQueue(activeQueueId);
+      }
+    } catch {
+      // Playback can initialize later from the UI if the audio session is unavailable.
+    } finally {
+      set({ ready: true });
+    }
+  },
+  playCollection: async ({
+    tracks,
+    startIndex = 0,
+    name,
+    sourceType,
+    sourceId = null,
+    resumeIfSameSource = true,
+  }) => {
+    if (tracks.length === 0) {
+      return;
+    }
+
+    const existing = resumeIfSameSource ? await findQueueBySource(sourceType, sourceId) : null;
+    const sameTracks =
+      existing &&
+      existing.trackIds.length === tracks.length &&
+      existing.trackIds.every((id, index) => id === tracks[index]?.id);
+
+    const nextIndex = sameTracks ? existing.currentIndex : startIndex;
+    const nextPosition = sameTracks ? existing.positionMs : 0;
+    const shuffle = sameTracks ? existing.shuffle : get().shuffle;
+    const repeatMode = sameTracks ? existing.repeatMode : get().repeatMode;
+    const ordered = shuffle ? shuffleArray(tracks, nextIndex) : tracks;
+    const playIndex = shuffle ? 0 : nextIndex;
+
+    const saved = await saveQueue({
+      id: existing?.id,
+      name,
+      sourceType,
+      sourceId,
+      currentIndex: playIndex,
+      positionMs: nextPosition,
+      shuffle,
+      repeatMode,
+      trackIds: tracks.map((track) => track.id),
+    });
+
+    loadPlaylist(ordered, playIndex, repeatMode);
+    const engine = getPlaylist();
+    if (nextPosition > 0) {
+      await engine.seekTo(nextPosition / 1000);
+    }
+    engine.play();
+
+    const track = ordered[playIndex] ?? null;
+    lastCountedTrackId = track?.id ?? null;
+    if (track) {
+      void markTrackPlayed(track.id);
+    }
+
+    set({
+      queueId: saved.id,
+      queueName: name,
+      sourceType,
+      sourceId,
+      tracks: ordered,
+      originalTracks: tracks,
+      currentIndex: playIndex,
+      isPlaying: true,
+      positionMs: nextPosition,
+      durationMs: track?.durationMs ?? 0,
+      shuffle,
+      repeatMode,
+    });
+    syncLockScreen(track, true);
+    await setSetting('activeQueueId', saved.id);
+    await useLibraryStore.getState().refresh();
+  },
+  restoreQueue: async (queueId) => {
+    const queue = await getQueue(queueId);
+    if (!queue) {
+      return;
+    }
+    const originalTracks = await getTracksByIds(queue.trackIds);
+    if (originalTracks.length === 0) {
+      return;
+    }
+    const ordered = queue.shuffle
+      ? shuffleArray(originalTracks, queue.currentIndex)
+      : originalTracks;
+    const index = Math.min(queue.currentIndex, ordered.length - 1);
+    loadPlaylist(ordered, index, queue.repeatMode);
+    const engine = getPlaylist();
+    if (queue.positionMs > 0) {
+      await engine.seekTo(queue.positionMs / 1000);
+    }
+    const track = ordered[index] ?? null;
+    set({
+      queueId: queue.id,
+      queueName: queue.name,
+      sourceType: queue.sourceType,
+      sourceId: queue.sourceId,
+      tracks: ordered,
+      originalTracks,
+      currentIndex: index,
+      isPlaying: false,
+      positionMs: queue.positionMs,
+      durationMs: track?.durationMs ?? 0,
+      shuffle: queue.shuffle,
+      repeatMode: queue.repeatMode,
+    });
+    syncLockScreen(track, false);
+  },
+  togglePlay: () => {
+    const engine = getPlaylist();
+    const state = get();
+    if (state.tracks.length === 0) {
+      return;
+    }
+    if (engine.playing) {
+      engine.pause();
+      set({ isPlaying: false });
+    } else {
+      engine.play();
+      set({ isPlaying: true });
+    }
+    syncLockScreen(currentTrack(get()), engine.playing);
+    schedulePersist(get);
+  },
+  next: () => {
+    getPlaylist().next();
+  },
+  previous: () => {
+    const engine = getPlaylist();
+    if (engine.currentTime > 3) {
+      void engine.seekTo(0);
+      return;
+    }
+    engine.previous();
+  },
+  seekTo: async (positionMs) => {
+    await getPlaylist().seekTo(positionMs / 1000);
+    set({ positionMs });
+    schedulePersist(get);
+  },
+  skipTo: (index) => {
+    getPlaylist().skipTo(index);
+    set({ currentIndex: index, positionMs: 0 });
+  },
+  toggleShuffle: async () => {
+    const state = get();
+    const current = currentTrack(state);
+    const shuffle = !state.shuffle;
+    const tracks = shuffle ? shuffleArray(state.originalTracks, state.originalTracks.findIndex((track) => track.id === current?.id)) : state.originalTracks;
+    const index = Math.max(0, tracks.findIndex((track) => track.id === current?.id));
+    const wasPlaying = state.isPlaying;
+    const position = state.positionMs;
+    loadPlaylist(tracks, index, state.repeatMode);
+    const engine = getPlaylist();
+    if (position > 0) {
+      await engine.seekTo(position / 1000);
+    }
+    if (wasPlaying) {
+      engine.play();
+    }
+    set({ shuffle, tracks, currentIndex: index });
+    schedulePersist(get);
+  },
+  cycleRepeat: () => {
+    const order: RepeatMode[] = ['off', 'all', 'one'];
+    const next = order[(order.indexOf(get().repeatMode) + 1) % order.length];
+    getPlaylist().loop = repeatToLoop(next);
+    set({ repeatMode: next });
+    schedulePersist(get);
+  },
+  playNext: async (track) => {
+    const state = get();
+    if (state.tracks.length === 0) {
+      await get().playCollection({
+        tracks: [track],
+        name: track.title,
+        sourceType: 'custom',
+      });
+      return;
+    }
+    const tracks = [...state.tracks];
+    const originalTracks = [...state.originalTracks];
+    tracks.splice(state.currentIndex + 1, 0, track);
+    originalTracks.splice(Math.min(state.currentIndex + 1, originalTracks.length), 0, track);
+    getPlaylist().insert({ uri: track.uri, name: track.title }, state.currentIndex + 1);
+    set({ tracks, originalTracks });
+    schedulePersist(get);
+  },
+  addToQueue: async (track) => {
+    const state = get();
+    if (state.tracks.length === 0) {
+      await get().playCollection({
+        tracks: [track],
+        name: track.title,
+        sourceType: 'custom',
+      });
+      return;
+    }
+    getPlaylist().add({ uri: track.uri, name: track.title });
+    set({
+      tracks: [...state.tracks, track],
+      originalTracks: [...state.originalTracks, track],
+    });
+    schedulePersist(get);
+  },
+  removeFromQueue: async (index) => {
+    const state = get();
+    if (index < 0 || index >= state.tracks.length) {
+      return;
+    }
+    const removed = state.tracks[index];
+    const tracks = state.tracks.filter((_, itemIndex) => itemIndex !== index);
+    const originalTracks = state.originalTracks.filter((track) => track.id !== removed.id);
+    getPlaylist().remove(index);
+    const currentIndex = Math.min(state.currentIndex, Math.max(tracks.length - 1, 0));
+    set({ tracks, originalTracks, currentIndex });
+    schedulePersist(get);
+  },
+  setSleepTimer: (minutes) => {
+    if (sleepTimer) {
+      clearInterval(sleepTimer);
+      sleepTimer = null;
+    }
+    if (!minutes) {
+      set({ sleepAt: null });
+      return;
+    }
+    const sleepAt = Date.now() + minutes * 60_000;
+    set({ sleepAt });
+    sleepTimer = setInterval(() => {
+      if (Date.now() >= sleepAt) {
+        getPlaylist().pause();
+        set({ isPlaying: false, sleepAt: null });
+        if (sleepTimer) {
+          clearInterval(sleepTimer);
+          sleepTimer = null;
+        }
+      }
+    }, 1000);
+  },
+  syncFromEngine: () => {
+    const engine = getPlaylist();
+    const state = get();
+    const track = state.tracks[engine.currentIndex] ?? currentTrack(state);
+    set({
+      currentIndex: engine.trackCount > 0 ? engine.currentIndex : state.currentIndex,
+      isPlaying: engine.playing,
+      positionMs: Math.round(engine.currentTime * 1000),
+      durationMs: Math.round((engine.duration || (track?.durationMs ?? 0) / 1000) * 1000),
+    });
+  },
+}));

@@ -1,0 +1,82 @@
+import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+
+import type { Track } from '@/core/types';
+import { useLibraryStore } from '@/features/library/libraryStore';
+import { addTrackToPlaylist } from '@/core/db/playlistRepo';
+import { usePlayerStore } from '@/features/player/playerStore';
+import { useAppTheme } from '@/shared/hooks/useAppTheme';
+
+type Props = {
+  track: Track | null;
+  onClose: () => void;
+};
+
+export function TrackActions({ track, onClose }: Props) {
+  const { colors } = useAppTheme();
+  const playlists = useLibraryStore((state) => state.playlists);
+  const refresh = useLibraryStore((state) => state.refresh);
+  const playNext = usePlayerStore((state) => state.playNext);
+  const addToQueue = usePlayerStore((state) => state.addToQueue);
+  const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
+
+  if (!track) {
+    return null;
+  }
+
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
+        <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
+          <Action label="Play next" onPress={() => void playNext(track).then(onClose)} />
+          <Action label="Add to queue" onPress={() => void addToQueue(track).then(onClose)} />
+          <Action
+            label={track.favorite ? 'Remove from favorites' : 'Add to favorites'}
+            onPress={() => void toggleFavorite(track.id).then(onClose)}
+          />
+          {playlists.map((playlist) => (
+            <Action
+              key={playlist.id}
+              label={`Add to ${playlist.name}`}
+              onPress={() =>
+                void addTrackToPlaylist(playlist.id, track.id)
+                  .then(refresh)
+                  .then(onClose)
+              }
+            />
+          ))}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function Action({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable onPress={onPress} style={styles.action}>
+      <Text style={{ color: colors.text, fontSize: 16 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    padding: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    gap: 6,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  action: {
+    paddingVertical: 12,
+  },
+});

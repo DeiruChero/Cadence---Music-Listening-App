@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+.cxx/
+
+# generated native module build output
+modules/**/android/build/
+modules/**/android/.cxx/
+modules/**/ios/build/

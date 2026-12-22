@@ -1,0 +1,85 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { formatDuration } from '@/core/format';
+import type { Track } from '@/core/types';
+import { useLibraryStore } from '@/features/library/libraryStore';
+import { usePlayerStore } from '@/features/player/playerStore';
+import { useAppTheme } from '@/shared/hooks/useAppTheme';
+
+import { Artwork } from './Artwork';
+
+type Props = {
+  track: Track;
+  index?: number;
+  onPress: () => void;
+  onMore?: () => void;
+};
+
+export function TrackRow({ track, index, onPress, onMore }: Props) {
+  const { colors } = useAppTheme();
+  const activeId = usePlayerStore((state) => state.tracks[state.currentIndex]?.id);
+  const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
+  const active = activeId === track.id;
+
+  return (
+    <Pressable onPress={onPress} style={[styles.row, { borderBottomColor: colors.border }]}>
+      {typeof index === 'number' ? (
+        <Text style={[styles.index, { color: active ? colors.accent : colors.muted }]}>{index + 1}</Text>
+      ) : (
+        <Artwork uri={track.artworkUri} size={48} />
+      )}
+      <View style={styles.meta}>
+        <Text numberOfLines={1} style={[styles.title, { color: active ? colors.accent : colors.text }]}>
+          {track.title}
+        </Text>
+        <Text numberOfLines={1} style={[styles.subtitle, { color: colors.muted }]}>
+          {track.artist} · {track.album}
+        </Text>
+      </View>
+      <Text style={[styles.duration, { color: colors.muted }]}>{formatDuration(track.durationMs)}</Text>
+      <Pressable onPress={() => void toggleFavorite(track.id)} hitSlop={8} style={styles.iconBtn}>
+        <Ionicons name={track.favorite ? 'heart' : 'heart-outline'} size={18} color={track.favorite ? colors.accent : colors.muted} />
+      </Pressable>
+      {onMore ? (
+        <Pressable onPress={onMore} hitSlop={8} style={styles.iconBtn}>
+          <Ionicons name="ellipsis-vertical" size={18} color={colors.muted} />
+        </Pressable>
+      ) : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  index: {
+    width: 28,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  meta: {
+    flex: 1,
+    gap: 2,
+  },
+  title: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  subtitle: {
+    fontSize: 12,
+  },
+  duration: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  iconBtn: {
+    padding: 4,
+  },
+});

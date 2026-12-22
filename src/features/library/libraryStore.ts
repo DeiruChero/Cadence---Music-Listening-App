@@ -1,0 +1,157 @@
+import { create } from 'zustand';
+
+import {
+  getAlbums,
+  getArtists,
+  getFavoriteTracks,
+  getFolders,
+  getMostPlayedTracks,
+  getRecentTracks,
+  getTracks,
+  searchTracks,
+  toggleFavorite,
+} from '@/core/db/libraryRepo';
+import { getPlaylists } from '@/core/db/playlistRepo';
+import { getQueues } from '@/core/db/queueRepo';
+import type { Album, Artist, Folder, PlaybackQueue, Playlist, SortKey, Track } from '@/core/types';
+
+import { getLibraryPermission, isExpoGo, requestLibraryPermission } from './permissions';
+import { scanDeviceLibrary } from './scanner';
+
+type LibraryState = {
+  ready: boolean;
+  scanning: boolean;
+  permissionGranted: boolean;
+  error: string | null;
+  sort: SortKey;
+  tracks: Track[];
+  albums: Album[];
+  artists: Artist[];
+  folders: Folder[];
+  playlists: Playlist[];
+  queues: PlaybackQueue[];
+  favorites: Track[];
+  recents: Track[];
+  mostPlayed: Track[];
+  bootstrap: () => Promise<void>;
+  requestAccess: () => Promise<void>;
+  rescan: () => Promise<void>;
+  refresh: () => Promise<void>;
+  setSort: (sort: SortKey) => Promise<void>;
+  toggleTrackFavorite: (trackId: string) => Promise<void>;
+  search: (query: string) => Promise<Track[]>;
+};
+
+async function loadCollections(sort: SortKey, linearFolders: boolean) {
+  const [tracks, albums, artists, folders, playlists, queues, favorites, recents, mostPlayed] =
+    await Promise.all([
+      getTracks(sort),
+      getAlbums(),
+      getArtists(),
+      getFolders(linearFolders),
+      getPlaylists(),
+      getQueues(),
+      getFavoriteTracks(),
+      getRecentTracks(),
+      getMostPlayedTracks(),
+    ]);
+
+  return { tracks, albums, artists, folders, playlists, queues, favorites, recents, mostPlayed };
+}
+
+export const useLibraryStore = create<LibraryState>((set, get) => ({
+  ready: false,
+  scanning: false,
+  permissionGranted: false,
+  error: null,
+  sort: 'title',
+  tracks: [],
+  albums: [],
+  artists: [],
+  folders: [],
+  playlists: [],
+  queues: [],
+  favorites: [],
+  recents: [],
+  mostPlayed: [],
+  bootstrap: async () => {
+    try {
+      if (isExpoGo()) {
+        set({
+          permissionGranted: false,
+          error: 'Expo Go cannot read local music files. Install the Cadence development build with npx expo run:android.',
+        });
+        await get().refresh();
+        return;
+      }
+
+      const granted = await getLibraryPermission();
+      set({ permissionGranted: granted });
+      if (granted) {
+        await get().rescan();
+      } else {
+        await get().refresh();
+      }
+    } catch (error) {
+      set({
+        permissionGranted: false,
+        error: error instanceof Error ? error.message : 'Could not start the music library.',
+      });
+    } finally {
+      set({ ready: true });
+    }
+  },
+  requestAccess: async () => {
+    if (isExpoGo()) {
+      set({
+        permissionGranted: false,
+        error: 'Expo Go cannot read local music files. Install the Cadence development build with npx expo run:android.',
+      });
+      return;
+    }
+
+    try {
+      const granted = await requestLibraryPermission();
+      set({
+        permissionGranted: granted,
+        error: granted ? null : 'Music access is required to scan songs on this device.',
+      });
+      if (granted) {
+        await get().rescan();
+      }
+    } catch (error) {
+      set({
+        permissionGranted: false,
+        error: error instanceof Error ? error.message : 'Could not request music access.',
+      });
+    }
+  },
+  rescan: async () => {
+    set({ scanning: true, error: null });
+    try {
+      await scanDeviceLibrary();
+      await get().refresh();
+    } catch (error) {
+      set({ error: error instanceof Error ? error.message : 'Could not scan the music library.' });
+    } finally {
+      set({ scanning: false, ready: true });
+    }
+  },
+  refresh: async () => {
+    const collections = await loadCollections(get().sort, false);
+    set(collections);
+  },
+  setSort: async (sort) => {
+    set({ sort, tracks: await getTracks(sort) });
+  },
+  toggleTrackFavorite: async (trackId) => {
+    await toggleFavorite(trackId);
+    await get().refresh();
+  },
+  search: async (query) => {
+    if (!query.trim()) {
+      return [];
+    }
+    return searchTracks(query);
+  },
+}));

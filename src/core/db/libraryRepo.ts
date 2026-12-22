@@ -1,0 +1,249 @@
+import type { NativeAudioTrack } from '../../../modules/music-library';
+
+import type { Album, Artist, Folder, SortKey, Track } from '@/core/types';
+
+import { getDatabase } from './client';
+import { mapTrack, type TrackRow } from './mappers';
+
+const SORT_SQL: Record<SortKey, string> = {
+  title: 'title COLLATE NOCASE ASC',
+  artist: 'artist COLLATE NOCASE ASC, title COLLATE NOCASE ASC',
+  album: 'album COLLATE NOCASE ASC, track_number ASC, title COLLATE NOCASE ASC',
+  duration: 'duration_ms DESC',
+  dateAdded: 'date_added DESC',
+};
+
+export async function replaceLibrary(tracks: NativeAudioTrack[]): Promise<void> {
+  const db = await getDatabase();
+  const existing = await db.getAllAsync<{
+    id: string;
+    play_count: number;
+    last_played_at: number | null;
+    favorite: number;
+  }>('SELECT id, play_count, last_played_at, favorite FROM tracks');
+  const stats = new Map(existing.map((row) => [row.id, row]));
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM tracks');
+    for (const track of tracks) {
+      const previous = stats.get(track.id);
+      await db.runAsync(
+        `INSERT INTO tracks (
+          id, uri, title, artist, album, album_id, artist_id, duration_ms, track_number, year,
+          folder_path, folder_name, filename, artwork_uri, date_added, play_count, last_played_at, favorite
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        track.id,
+        track.uri,
+        track.title,
+        track.artist,
+        track.album,
+        track.albumId,
+        track.artistId,
+        Math.round(track.durationMs),
+        track.trackNumber,
+        track.year,
+        track.folderPath,
+        track.folderName,
+        track.filename,
+        track.artworkUri,
+        Math.round(track.dateAdded),
+        previous?.play_count ?? 0,
+        previous?.last_played_at ?? null,
+        previous?.favorite ?? 0,
+      );
+    }
+  });
+}
+
+export async function getTracks(sort: SortKey = 'title', minDurationMs = 0): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE duration_ms >= ? ORDER BY ${SORT_SQL[sort]}`,
+    minDurationMs,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getTrackById(id: string): Promise<Track | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<TrackRow>('SELECT * FROM tracks WHERE id = ?', id);
+  return row ? mapTrack(row) : null;
+}
+
+export async function getTracksByIds(ids: string[]): Promise<Track[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+
+  const db = await getDatabase();
+  const placeholders = ids.map(() => '?').join(', ');
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE id IN (${placeholders})`,
+    ...ids,
+  );
+  const byId = new Map(rows.map((row) => [row.id, mapTrack(row)]));
+  return ids.map((id) => byId.get(id)).filter((track): track is Track => Boolean(track));
+}
+
+export async function searchTracks(query: string): Promise<Track[]> {
+  const db = await getDatabase();
+  const like = `%${query.trim()}%`;
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks
+     WHERE title LIKE ? OR artist LIKE ? OR album LIKE ? OR filename LIKE ?
+     ORDER BY title COLLATE NOCASE ASC
+     LIMIT 200`,
+    like,
+    like,
+    like,
+    like,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getAlbums(): Promise<Album[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Album>(
+    `SELECT
+        CASE WHEN album_id != '0' THEN album_id ELSE album || '::' || artist END AS id,
+        album AS title,
+        artist,
+        MAX(artwork_uri) AS artworkUri,
+        COUNT(*) AS trackCount,
+        SUM(duration_ms) AS durationMs,
+        MAX(year) AS year
+     FROM tracks
+     GROUP BY id, album, artist
+     ORDER BY album COLLATE NOCASE ASC`,
+  );
+}
+
+export async function getAlbumTracks(albumId: string): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks
+     WHERE CASE WHEN album_id != '0' THEN album_id ELSE album || '::' || artist END = ?
+     ORDER BY track_number ASC, title COLLATE NOCASE ASC`,
+    albumId,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getArtists(): Promise<Artist[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Artist>(
+    `SELECT
+        artist AS id,
+        artist AS name,
+        COUNT(*) AS trackCount,
+        COUNT(DISTINCT album) AS albumCount
+     FROM tracks
+     GROUP BY artist
+     ORDER BY artist COLLATE NOCASE ASC`,
+  );
+}
+
+export async function getArtistTracks(artist: string): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE artist = ? ORDER BY album COLLATE NOCASE ASC, track_number ASC, title COLLATE NOCASE ASC`,
+    artist,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getFolders(linear: boolean): Promise<Folder[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ folder_path: string; folder_name: string; trackCount: number }>(
+    `SELECT folder_path, folder_name, COUNT(*) AS trackCount
+     FROM tracks
+     GROUP BY folder_path, folder_name
+     ORDER BY folder_path COLLATE NOCASE ASC`,
+  );
+
+  if (linear) {
+    return rows.map((row) => ({
+      path: row.folder_path,
+      name: row.folder_name,
+      trackCount: row.trackCount,
+      childFolderCount: 0,
+    }));
+  }
+
+  return rows.map((row) => ({
+    path: row.folder_path,
+    name: row.folder_name,
+    trackCount: row.trackCount,
+    childFolderCount: 0,
+  }));
+}
+
+export async function getFolderTracks(folderPath: string): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE folder_path = ? ORDER BY title COLLATE NOCASE ASC`,
+    folderPath,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getFavoriteTracks(): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    'SELECT * FROM tracks WHERE favorite = 1 ORDER BY title COLLATE NOCASE ASC',
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getRecentTracks(limit = 50): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE last_played_at IS NOT NULL ORDER BY last_played_at DESC LIMIT ?`,
+    limit,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function getMostPlayedTracks(limit = 50): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE play_count > 0 ORDER BY play_count DESC, last_played_at DESC LIMIT ?`,
+    limit,
+  );
+  return rows.map(mapTrack);
+}
+
+export async function toggleFavorite(trackId: string): Promise<boolean> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ favorite: number }>(
+    'SELECT favorite FROM tracks WHERE id = ?',
+    trackId,
+  );
+  const next = row?.favorite === 1 ? 0 : 1;
+  await db.runAsync('UPDATE tracks SET favorite = ? WHERE id = ?', next, trackId);
+  return next === 1;
+}
+
+export async function markTrackPlayed(trackId: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    'UPDATE tracks SET play_count = play_count + 1, last_played_at = ? WHERE id = ?',
+    Date.now(),
+    trackId,
+  );
+}
+
+export async function getSetting(key: string): Promise<string | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+export async function setSetting(key: string, value: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    'INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    key,
+    value,
+  );
+}

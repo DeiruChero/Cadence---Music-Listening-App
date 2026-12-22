@@ -1,0 +1,176 @@
+package expo.modules.musiclibrary
+
+import android.content.ContentUris
+import android.database.Cursor
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import io.github.expo.modules.v2.ExpoModule
+import io.github.expo.modules.v2.JS
+import io.github.expo.modules.v2.Module
+import io.github.expo.modules.v2.Record
+import io.github.expo.modules.v2.react.androidContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@Record
+data class AudioTrackRecord(
+  val id: String,
+  val uri: String,
+  val title: String,
+  val artist: String,
+  val album: String,
+  val albumId: String,
+  val artistId: String,
+  val durationMs: Double,
+  val trackNumber: Int,
+  val year: Int,
+  val folderPath: String,
+  val folderName: String,
+  val filename: String,
+  val artworkUri: String?,
+  val dateAdded: Double
+)
+
+@ExpoModule("MusicLibrary")
+class MusicLibraryModule : Module() {
+  @JS
+  suspend fun getAudioTracks(): List<AudioTrackRecord> = withContext(Dispatchers.IO) {
+    val resolver = androidContext.contentResolver
+    val collection: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    } else {
+      MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    }
+
+    val projection = mutableListOf(
+      MediaStore.Audio.Media._ID,
+      MediaStore.Audio.Media.TITLE,
+      MediaStore.Audio.Media.ARTIST,
+      MediaStore.Audio.Media.ALBUM,
+      MediaStore.Audio.Media.ALBUM_ID,
+      MediaStore.Audio.Media.ARTIST_ID,
+      MediaStore.Audio.Media.DURATION,
+      MediaStore.Audio.Media.TRACK,
+      MediaStore.Audio.Media.YEAR,
+      MediaStore.Audio.Media.DISPLAY_NAME,
+      MediaStore.Audio.Media.DATE_ADDED,
+      MediaStore.Audio.Media.DATA
+    )
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      projection.add(MediaStore.Audio.Media.RELATIVE_PATH)
+    }
+
+    val selection = buildString {
+      append("${MediaStore.Audio.Media.DURATION} >= ?")
+      append(" AND ${MediaStore.Audio.Media.IS_RINGTONE} = 0")
+      append(" AND ${MediaStore.Audio.Media.IS_ALARM} = 0")
+      append(" AND ${MediaStore.Audio.Media.IS_NOTIFICATION} = 0")
+    }
+
+    val tracks = mutableListOf<AudioTrackRecord>()
+    resolver.query(
+      collection,
+      projection.toTypedArray(),
+      selection,
+      arrayOf("15000"),
+      "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
+    )?.use { cursor ->
+      val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+      val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+      val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+      val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+      val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+      val artistIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST_ID)
+      val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+      val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+      val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
+      val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+      val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+      val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+      val relativeCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+      } else {
+        -1
+      }
+
+      while (cursor.moveToNext()) {
+        val id = cursor.getLong(idCol)
+        val filename = cursor.stringOr(nameCol, "Unknown")
+        val folderPath = resolveFolderPath(cursor, relativeCol, dataCol)
+        val albumId = cursor.longOr(albumIdCol, 0L)
+        val artworkUri = if (albumId > 0L) {
+          ContentUris.withAppendedId(
+            Uri.parse("content://media/external/audio/albumart"),
+            albumId
+          ).toString()
+        } else {
+          null
+        }
+
+        tracks.add(
+          AudioTrackRecord(
+            id = id.toString(),
+            uri = ContentUris.withAppendedId(collection, id).toString(),
+            title = cursor.stringOr(titleCol, filename.substringBeforeLast('.')),
+            artist = cursor.stringOr(artistCol, "Unknown artist").normalizeUnknown("Unknown artist"),
+            album = cursor.stringOr(albumCol, "Unknown album").normalizeUnknown("Unknown album"),
+            albumId = albumId.toString(),
+            artistId = cursor.longOr(artistIdCol, 0L).toString(),
+            durationMs = cursor.longOr(durationCol, 0L).toDouble(),
+            trackNumber = normalizeTrackNumber(cursor.intOr(trackCol, 0)),
+            year = cursor.intOr(yearCol, 0),
+            folderPath = folderPath,
+            folderName = folderPath.trimEnd('/').substringAfterLast('/').ifBlank { "Storage" },
+            filename = filename,
+            artworkUri = artworkUri,
+            dateAdded = cursor.longOr(addedCol, 0L).toDouble() * 1000.0
+          )
+        )
+      }
+    }
+
+    tracks
+  }
+
+  private fun resolveFolderPath(cursor: Cursor, relativeCol: Int, dataCol: Int): String {
+    if (relativeCol >= 0) {
+      val relative = cursor.getString(relativeCol)
+      if (!relative.isNullOrBlank()) {
+        return relative.trimEnd('/')
+      }
+    }
+
+    val data = cursor.getString(dataCol)
+    if (!data.isNullOrBlank()) {
+      return File(data).parent?.replace('\\', '/') ?: "Storage"
+    }
+
+    return "Storage"
+  }
+
+  private fun normalizeTrackNumber(value: Int): Int {
+    return if (value >= 1000) value % 1000 else value
+  }
+}
+
+private fun Cursor.stringOr(index: Int, fallback: String): String {
+  if (index < 0 || isNull(index)) return fallback
+  return getString(index)?.takeIf { it.isNotBlank() } ?: fallback
+}
+
+private fun Cursor.longOr(index: Int, fallback: Long): Long {
+  if (index < 0 || isNull(index)) return fallback
+  return getLong(index)
+}
+
+private fun Cursor.intOr(index: Int, fallback: Int): Int {
+  if (index < 0 || isNull(index)) return fallback
+  return getInt(index)
+}
+
+private fun String.normalizeUnknown(fallback: String): String {
+  return if (equals("<unknown>", ignoreCase = true)) fallback else this
+}

@@ -1,56 +1,58 @@
-# Welcome to your Expo app 👋
+# Cadence
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Cadence is an offline Android music player built with React Native and Expo. It is a resume project inspired by local players such as Musicolet: it scans songs already stored on the device, then organizes them into folders, albums, artists, playlists, and persistent queues.
 
-## Get started
+Cadence does **not** stream, download, or search for music online.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+- Local library scan with Android MediaStore tags and album art
+- Musicolet-style section row: Player, Queue, Folders, Albums, Artists, Songs, Playlists
+- Background playback with lock-screen / notification controls
+- Multiple saved queues that resume from the last position
+- Playlists, favorites, recently played, and most played
+- Search, shuffle, repeat, sleep timer, light/dark theme
+- SQLite persistence for library stats, playlists, queues, and settings
 
-2. Start the app
+## Architecture
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/
+  app/                 Expo Router screens
+  core/                Domain types, SQLite, formatting, theme
+  features/            Library, player, settings
+  shared/              Reusable UI and hooks
+modules/
+  music-library/       Native MediaStore / MediaPlayer scanner
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Playback uses `expo-audio` playlists. Library metadata is stored in SQLite through repository modules. UI state lives in Zustand stores.
 
-### Other setup steps
+## Run
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+This app uses native modules, so Expo Go is not enough. Create a development build:
 
-## Learn more
+```bash
+npm install
+npx expo run:android
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Do not open this project in Expo Go. Local music permissions and the native MediaStore scanner require the Cadence development build.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Requirements:
 
-## Join the community
+- Android Studio / SDK
+- NDK `27.1.12297006`
+- JDK 17 or newer
+- A device or emulator with local audio files
 
-Join our community of developers creating universal apps.
+On first launch, grant audio access and scan the device library. Expo Go cannot load the native MediaStore module.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Resume notes
+
+Talk through:
+
+1. Why a native module is required for MediaStore artist/album tags
+2. How queues are persisted and restored
+3. How background audio and lock-screen controls are configured
+4. Offline-first storage with SQLite

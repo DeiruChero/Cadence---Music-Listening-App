@@ -1,0 +1,6 @@
+{
+  "name": "music-library",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts"
+}
