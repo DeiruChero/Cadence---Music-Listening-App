@@ -45,6 +45,7 @@ type PlayerState = {
   next: () => void;
   previous: () => void;
   seekTo: (positionMs: number) => Promise<void>;
+  seekBy: (deltaMs: number) => Promise<void>;
   skipTo: (index: number) => void;
   toggleShuffle: () => Promise<void>;
   cycleRepeat: () => void;
@@ -271,9 +272,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     engine.previous();
   },
   seekTo: async (positionMs) => {
-    await getPlaylist().seekTo(positionMs / 1000);
-    set({ positionMs });
+    const durationMs = get().durationMs;
+    const nextPosition = Math.min(Math.max(positionMs, 0), durationMs > 0 ? durationMs : positionMs);
+    await getPlaylist().seekTo(nextPosition / 1000);
+    set({ positionMs: nextPosition });
     schedulePersist(get);
+  },
+  seekBy: async (deltaMs) => {
+    await get().seekTo(get().positionMs + deltaMs);
   },
   skipTo: (index) => {
     getPlaylist().skipTo(index);

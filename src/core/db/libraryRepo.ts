@@ -106,15 +106,15 @@ export async function getAlbums(): Promise<Album[]> {
   return db.getAllAsync<Album>(
     `SELECT
         CASE WHEN album_id != '0' THEN album_id ELSE album || '::' || artist END AS id,
-        album AS title,
-        artist,
+        MIN(album) AS title,
+        MIN(artist) AS artist,
         MAX(artwork_uri) AS artworkUri,
         COUNT(*) AS trackCount,
         SUM(duration_ms) AS durationMs,
         MAX(year) AS year
      FROM tracks
-     GROUP BY id, album, artist
-     ORDER BY album COLLATE NOCASE ASC`,
+     GROUP BY CASE WHEN album_id != '0' THEN album_id ELSE album || '::' || artist END
+     ORDER BY title COLLATE NOCASE ASC`,
   );
 }
 

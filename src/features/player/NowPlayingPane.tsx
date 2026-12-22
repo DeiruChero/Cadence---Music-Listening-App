@@ -41,6 +41,16 @@ export function NowPlayingPane() {
         <Text style={{ color: colors.muted }}>{formatDuration(player.positionMs)}</Text>
         <Text style={{ color: colors.muted }}>{formatDuration(player.durationMs)}</Text>
       </View>
+      <View style={styles.skipRow}>
+        <Pressable onPress={() => void player.seekBy(-10000)} style={styles.skipBtn}>
+          <Ionicons name="play-back" size={26} color={colors.text} />
+          <Text style={{ color: colors.muted, fontSize: 11 }}>10s</Text>
+        </Pressable>
+        <Pressable onPress={() => void player.seekBy(10000)} style={styles.skipBtn}>
+          <Ionicons name="play-forward" size={26} color={colors.text} />
+          <Text style={{ color: colors.muted, fontSize: 11 }}>10s</Text>
+        </Pressable>
+      </View>
       <View style={styles.controls}>
         <Pressable onPress={() => void player.toggleShuffle()}>
           <Ionicons name="shuffle" size={24} color={player.shuffle ? colors.accent : colors.muted} />
@@ -106,6 +116,18 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
+  },
+  skipRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-evenly',
+    alignItems: 'center',
+  },
+  skipBtn: {
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
   controls: {
     width: '100%',

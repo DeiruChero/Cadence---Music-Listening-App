@@ -1,13 +1,16 @@
 import {
   createAudioPlaylist,
   setAudioModeAsync,
+  type AudioMetadata,
   type AudioPlaylist,
   type AudioPlaylistLoopMode,
 } from 'expo-audio';
+import { File, Paths } from 'expo-file-system';
 
 import type { RepeatMode, Track } from '@/core/types';
 
 let playlist: AudioPlaylist | null = null;
+const artworkCache = new Map<string, string>();
 
 export function getPlaylist(): AudioPlaylist {
   if (!playlist) {
@@ -48,35 +51,72 @@ export function loadPlaylist(tracks: Track[], startIndex: number, repeatMode: Re
   return engine;
 }
 
-export function syncLockScreen(track: Track | null, playing: boolean): void {
+function isLockScreenArtworkUrl(uri: string): boolean {
+  return /^(https?|file):/i.test(uri);
+}
+
+function artworkCacheName(uri: string): string {
+  return `lock-art-${uri.replace(/[^a-zA-Z0-9]+/g, '_').slice(-96)}.jpg`;
+}
+
+async function resolveLockScreenArtwork(uri: string | null | undefined): Promise<string | undefined> {
+  if (!uri) {
+    return undefined;
+  }
+  if (isLockScreenArtworkUrl(uri)) {
+    return uri;
+  }
+
+  const cached = artworkCache.get(uri);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const destination = new File(Paths.cache, artworkCacheName(uri));
+    if (!destination.exists) {
+      await new File(uri).copy(destination);
+    }
+    artworkCache.set(uri, destination.uri);
+    return destination.uri;
+  } catch {
+    return undefined;
+  }
+}
+
+function lockScreenMetadata(track: Track, artworkUrl?: string): AudioMetadata {
+  return {
+    title: track.title,
+    artist: track.artist,
+    albumTitle: track.album,
+    ...(artworkUrl ? { artworkUrl } : {}),
+  };
+}
+
+async function applyLockScreen(track: Track | null, playing: boolean): Promise<void> {
   const engine = getPlaylist();
   if (!track) {
     engine.clearLockScreenControls();
     return;
   }
 
-  engine.setActiveForLockScreen(
-    true,
-    {
-      title: track.title,
-      artist: track.artist,
-      albumTitle: track.album,
-      artworkUrl: track.artworkUri ?? undefined,
-    },
-    {
-      showNextTrack: true,
-      showPreviousTrack: true,
-      showSeekForward: true,
-      showSeekBackward: true,
-    },
-  );
+  const artworkUrl = await resolveLockScreenArtwork(track.artworkUri);
+  const metadata = lockScreenMetadata(track, artworkUrl);
+
+  engine.setActiveForLockScreen(true, metadata, {
+    showNextTrack: true,
+    showPreviousTrack: true,
+    showSeekForward: true,
+    showSeekBackward: true,
+  });
 
   if (!playing && !engine.playing) {
-    engine.updateLockScreenMetadata({
-      title: track.title,
-      artist: track.artist,
-      albumTitle: track.album,
-      artworkUrl: track.artworkUri ?? undefined,
-    });
+    engine.updateLockScreenMetadata(metadata);
   }
+}
+
+export function syncLockScreen(track: Track | null, playing: boolean): void {
+  void applyLockScreen(track, playing).catch(() => {
+    // Playback should continue even if lock-screen metadata cannot be applied.
+  });
 }

@@ -24,7 +24,7 @@ export function CollectionList({ data, onPress }: Props) {
   return (
     <FlatList
       data={data}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item, index) => `${item.id}::${index}`}
       renderItem={({ item }) => (
         <Pressable onPress={() => onPress(item)} style={[styles.row, { borderBottomColor: colors.border }]}>
           {item.artworkUri !== undefined ? (
