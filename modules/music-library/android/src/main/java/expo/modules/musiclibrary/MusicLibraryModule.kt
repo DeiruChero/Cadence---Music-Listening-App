@@ -31,6 +31,8 @@ data class AudioTrackRecord(
   val filename: String,
   val artworkUri: String?,
   val genre: String,
+  val composer: String,
+  val dateModified: Double,
   val dateAdded: Double
 )
 
@@ -57,6 +59,8 @@ class MusicLibraryModule : Module() {
       MediaStore.Audio.Media.YEAR,
       MediaStore.Audio.Media.DISPLAY_NAME,
       MediaStore.Audio.Media.DATE_ADDED,
+      MediaStore.Audio.Media.DATE_MODIFIED,
+      MediaStore.Audio.Media.COMPOSER,
       MediaStore.Audio.Media.DATA
     )
 
@@ -94,6 +98,8 @@ class MusicLibraryModule : Module() {
       val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
       val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
       val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+      val modifiedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+      val composerCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.COMPOSER)
       val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
       val relativeCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
@@ -141,6 +147,8 @@ class MusicLibraryModule : Module() {
             } else {
               "Unknown genre"
             },
+            composer = cursor.stringOr(composerCol, "Unknown composer").normalizeUnknown("Unknown composer"),
+            dateModified = cursor.longOr(modifiedCol, 0L).toDouble() * 1000.0,
             dateAdded = cursor.longOr(addedCol, 0L).toDouble() * 1000.0
           )
         )

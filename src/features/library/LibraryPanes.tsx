@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 
 import { formatCount } from '@/core/format';
@@ -11,7 +11,7 @@ import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { TrackRow } from '@/shared/ui/TrackRow';
+import { SongList } from '@/shared/ui/SongList';
 
 import { albumSubtitle, CollectionList } from './CollectionList';
 
@@ -126,12 +126,16 @@ export function PlaylistsPane() {
   const recents = useLibraryStore((state) => state.recents);
   const mostPlayed = useLibraryStore((state) => state.mostPlayed);
   const refresh = useLibraryStore((state) => state.refresh);
+  const tracks = useLibraryStore((state) => state.tracks);
   const [name, setName] = useState('');
 
   const smart = [
-    { id: 'favorites', title: 'Favorites', subtitle: formatCount(favorites.length, 'song'), icon: 'heart' as const },
+    { id: 'all', title: 'All songs', subtitle: formatCount(tracks.length, 'song'), icon: 'musical-notes' as const },
+    { id: 'favorites', title: 'Favourites', subtitle: formatCount(favorites.length, 'song'), icon: 'heart' as const },
+    { id: 'recentlyAdded', title: 'Recently added', subtitle: formatCount(Math.min(tracks.length, 100), 'song'), icon: 'add-circle' as const },
     { id: 'recent', title: 'Recently played', subtitle: formatCount(recents.length, 'song'), icon: 'time' as const },
     { id: 'mostPlayed', title: 'Most played', subtitle: formatCount(mostPlayed.length, 'song'), icon: 'flame' as const },
+    { id: 'notPlayed', title: 'Not played', subtitle: formatCount(tracks.filter((track) => track.playCount === 0).length, 'song'), icon: 'ellipse-outline' as const },
   ];
 
   return (
@@ -166,7 +170,7 @@ export function PlaylistsPane() {
           })),
         ]}
         onPress={(item) => {
-          if (item.id === 'favorites' || item.id === 'recent' || item.id === 'mostPlayed') {
+          if (smart.some((entry) => entry.id === item.id)) {
             router.push({ pathname: '/smart/[id]', params: { id: item.id } });
             return;
           }
@@ -181,7 +185,6 @@ export function QueuesPane() {
   const { colors } = useAppTheme();
   const queues = useLibraryStore((state) => state.queues);
   const tracks = usePlayerStore((state) => state.tracks);
-  const currentIndex = usePlayerStore((state) => state.currentIndex);
   const skipTo = usePlayerStore((state) => state.skipTo);
   const restoreQueue = usePlayerStore((state) => state.restoreQueue);
   const refresh = useLibraryStore((state) => state.refresh);
@@ -205,13 +208,12 @@ export function QueuesPane() {
         tracks.length === 0 ? (
           <EmptyState icon="list-outline" title="Queue is empty" subtitle="Play a folder, album, artist, or playlist to create a queue." />
         ) : (
-          <FlatList
-            data={tracks}
-            keyExtractor={(item, index) => `${item.id}-${index}`}
-            renderItem={({ item, index }) => (
-              <TrackRow track={item} index={index} onPress={() => skipTo(index)} />
-            )}
-            extraData={currentIndex}
+          <SongList
+            listKey="queue"
+            tracks={tracks}
+            showIndex
+            showActions={false}
+            onPlay={(_ordered, _index, entry) => skipTo(entry.sourceIndex)}
           />
         )
       ) : queues.length === 0 ? (

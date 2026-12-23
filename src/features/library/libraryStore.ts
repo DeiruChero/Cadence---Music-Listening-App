@@ -10,7 +10,7 @@ import {
   getRecentTracks,
   getTracks,
   searchTracks,
-  toggleFavorite,
+  setFavorite,
 } from '@/core/db/libraryRepo';
 import { getPlaylists } from '@/core/db/playlistRepo';
 import { getQueues } from '@/core/db/queueRepo';
@@ -33,6 +33,7 @@ type LibraryState = {
   playlists: Playlist[];
   queues: PlaybackQueue[];
   favorites: Track[];
+  favoriteIds: Set<string>;
   recents: Track[];
   mostPlayed: Track[];
   bootstrap: () => Promise<void>;
@@ -59,7 +60,9 @@ async function loadCollections(sort: SortKey, linearFolders: boolean) {
       getMostPlayedTracks(),
     ]);
 
-  return { tracks, albums, artists, genres, folders, playlists, queues, favorites, recents, mostPlayed };
+  const favoriteIds = new Set(favorites.map((track) => track.id));
+
+  return { tracks, albums, artists, genres, folders, playlists, queues, favorites, favoriteIds, recents, mostPlayed };
 }
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
@@ -76,6 +79,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   playlists: [],
   queues: [],
   favorites: [],
+  favoriteIds: new Set(),
   recents: [],
   mostPlayed: [],
   bootstrap: async () => {
@@ -149,7 +153,15 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     set({ sort, tracks: await getTracks(sort) });
   },
   toggleTrackFavorite: async (trackId) => {
-    await toggleFavorite(trackId);
+    const favoriteIds = new Set(get().favoriteIds);
+    const favorite = !favoriteIds.has(trackId);
+    if (favorite) {
+      favoriteIds.add(trackId);
+    } else {
+      favoriteIds.delete(trackId);
+    }
+    set({ favoriteIds });
+    await setFavorite(trackId, favorite);
     await get().refresh();
   },
   search: async (query) => {

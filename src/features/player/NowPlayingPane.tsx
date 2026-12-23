@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatDuration } from '@/core/format';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
@@ -11,10 +11,12 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { SeekBar } from './SeekBar';
 
 export function NowPlayingPane() {
-  const { colors } = useAppTheme();
+  const { colors, onAccent } = useAppTheme();
   const player = usePlayerStore();
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
   const track = player.tracks[player.currentIndex];
+  const favorite = useLibraryStore((state) => (track ? state.favoriteIds.has(track.id) : false));
+  const [artSize, setArtSize] = useState(0);
 
   if (!track) {
     return (
@@ -28,45 +30,44 @@ export function NowPlayingPane() {
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.queueName, { color: colors.muted }]}>{player.queueName}</Text>
-      <Artwork uri={track.artworkUri} size={260} radius={24} />
+      <Text numberOfLines={1} style={[styles.queueName, { color: colors.muted }]}>{player.queueName}</Text>
+      <View
+        style={styles.artArea}
+        onLayout={({ nativeEvent: { layout } }) => setArtSize(Math.floor(Math.min(layout.width, layout.height, 360)))}>
+        {artSize > 40 ? <Artwork uri={track.artworkUri} size={artSize} radius={24} /> : null}
+      </View>
       <View style={styles.meta}>
-        <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
-        <Text style={[styles.subtitle, { color: colors.muted }]}>
+        <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>{track.title}</Text>
+        <Text numberOfLines={1} style={[styles.subtitle, { color: colors.muted }]}>
           {track.artist} · {track.album}
         </Text>
       </View>
       <SeekBar positionMs={player.positionMs} durationMs={player.durationMs} onSeek={(value) => void player.seekTo(value)} />
-      <View style={styles.times}>
-        <Text style={{ color: colors.muted }}>{formatDuration(player.positionMs)}</Text>
-        <Text style={{ color: colors.muted }}>{formatDuration(player.durationMs)}</Text>
-      </View>
-      <View style={styles.skipRow}>
-        <Pressable onPress={() => void player.seekBy(-10000)} style={styles.skipBtn}>
-          <Ionicons name="play-back" size={26} color={colors.text} />
-          <Text style={{ color: colors.muted, fontSize: 11 }}>10s</Text>
-        </Pressable>
-        <Pressable onPress={() => void player.seekBy(10000)} style={styles.skipBtn}>
-          <Ionicons name="play-forward" size={26} color={colors.text} />
-          <Text style={{ color: colors.muted, fontSize: 11 }}>10s</Text>
-        </Pressable>
-      </View>
       <View style={styles.controls}>
-        <Pressable onPress={() => void player.toggleShuffle()}>
-          <Ionicons name="shuffle" size={24} color={player.shuffle ? colors.accent : colors.muted} />
+        <Pressable onPress={() => void player.toggleShuffle()} hitSlop={8} accessibilityLabel="Shuffle">
+          <Ionicons name="shuffle" size={22} color={player.shuffle ? colors.accent : colors.muted} />
         </Pressable>
-        <Pressable onPress={player.previous}>
-          <Ionicons name="play-skip-back" size={30} color={colors.text} />
+        <Pressable onPress={player.previous} hitSlop={8} accessibilityLabel="Previous song">
+          <Ionicons name="play-skip-back" size={28} color={colors.text} />
         </Pressable>
-        <Pressable onPress={player.togglePlay} style={[styles.play, { backgroundColor: colors.accent }]}>
-          <Ionicons name={player.isPlaying ? 'pause' : 'play'} size={32} color="#1B1F24" />
+        <Pressable onPress={() => void player.seekBy(-10000)} hitSlop={8} accessibilityLabel="Back 10 seconds">
+          <MaterialIcons name="replay-10" size={32} color={colors.text} />
         </Pressable>
-        <Pressable onPress={player.next}>
-          <Ionicons name="play-skip-forward" size={30} color={colors.text} />
+        <Pressable
+          onPress={player.togglePlay}
+          accessibilityLabel={player.isPlaying ? 'Pause' : 'Play'}
+          style={[styles.play, { backgroundColor: colors.accent }]}>
+          <Ionicons name={player.isPlaying ? 'pause' : 'play'} size={30} color={onAccent} />
         </Pressable>
-        <Pressable onPress={player.cycleRepeat}>
-          <Ionicons
-            name={player.repeatMode === 'one' ? 'repeat' : 'repeat'}
+        <Pressable onPress={() => void player.seekBy(10000)} hitSlop={8} accessibilityLabel="Forward 10 seconds">
+          <MaterialIcons name="forward-10" size={32} color={colors.text} />
+        </Pressable>
+        <Pressable onPress={player.next} hitSlop={8} accessibilityLabel="Next song">
+          <Ionicons name="play-skip-forward" size={28} color={colors.text} />
+        </Pressable>
+        <Pressable onPress={player.cycleRepeat} hitSlop={8} accessibilityLabel="Repeat">
+          <MaterialIcons
+            name={player.repeatMode === 'one' ? 'repeat-one' : 'repeat'}
             size={24}
             color={player.repeatMode === 'off' ? colors.muted : colors.accent}
           />
@@ -74,7 +75,7 @@ export function NowPlayingPane() {
       </View>
       <View style={styles.footer}>
         <Pressable onPress={() => void toggleFavorite(track.id)} style={styles.footerBtn}>
-          <Ionicons name={track.favorite ? 'heart' : 'heart-outline'} size={22} color={track.favorite ? colors.accent : colors.text} />
+          <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={favorite ? colors.accent : colors.text} />
           <Text style={{ color: colors.text }}>Favorite</Text>
         </Pressable>
         <Text style={{ color: colors.muted }}>
@@ -90,8 +91,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: 12,
-    gap: 14,
+    paddingVertical: 8,
+    gap: 8,
+    overflow: 'hidden',
+  },
+  artArea: {
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   queueName: {
     fontSize: 12,
@@ -104,7 +113,10 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   title: {
-    fontSize: 24,
+    fontSize: 20,
+    lineHeight: 26,
+    height: 52,
+    textAlignVertical: 'center',
     fontWeight: '800',
     textAlign: 'center',
   },
@@ -112,40 +124,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
   },
-  times: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  skipRow: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-evenly',
-    alignItems: 'center',
-  },
-  skipBtn: {
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-  },
   controls: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 8,
   },
   play: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
   footer: {
     width: '100%',
-    marginTop: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

@@ -9,6 +9,12 @@ async function migrate(db: SQLite.SQLiteDatabase) {
   if (!columns.some((column) => column.name === 'genre')) {
     await db.execAsync(`ALTER TABLE tracks ADD COLUMN genre TEXT NOT NULL DEFAULT 'Unknown genre'`);
   }
+  if (!columns.some((column) => column.name === 'composer')) {
+    await db.execAsync(`ALTER TABLE tracks ADD COLUMN composer TEXT NOT NULL DEFAULT 'Unknown composer'`);
+  }
+  if (!columns.some((column) => column.name === 'date_modified')) {
+    await db.execAsync('ALTER TABLE tracks ADD COLUMN date_modified INTEGER NOT NULL DEFAULT 0');
+  }
 }
 
 export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
@@ -22,4 +28,16 @@ export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   }
 
   return databasePromise;
+}
+
+let writeChain: Promise<unknown> = Promise.resolve();
+
+// SQLite cannot nest transactions on one connection, so writers take turns.
+export function withWriteTransaction(task: (db: SQLite.SQLiteDatabase) => Promise<void>): Promise<void> {
+  const run = writeChain.then(async () => {
+    const db = await getDatabase();
+    await db.withTransactionAsync(() => task(db));
+  });
+  writeChain = run.catch(() => {});
+  return run;
 }

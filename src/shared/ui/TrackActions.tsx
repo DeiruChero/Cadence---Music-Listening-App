@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
@@ -13,11 +14,14 @@ type Props = {
 
 export function TrackActions({ track, onClose }: Props) {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const playlists = useLibraryStore((state) => state.playlists);
   const refresh = useLibraryStore((state) => state.refresh);
   const playNext = usePlayerStore((state) => state.playNext);
   const addToQueue = usePlayerStore((state) => state.addToQueue);
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
+
+  const favorite = useLibraryStore((state) => (track ? state.favoriteIds.has(track.id) : false));
 
   if (!track) {
     return null;
@@ -26,12 +30,12 @@ export function TrackActions({ track, onClose }: Props) {
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
-        <Pressable style={[styles.sheet, { backgroundColor: colors.surface }]}>
+        <Pressable style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
           <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
           <Action label="Play next" onPress={() => void playNext(track).then(onClose)} />
           <Action label="Add to queue" onPress={() => void addToQueue(track).then(onClose)} />
           <Action
-            label={track.favorite ? 'Remove from favorites' : 'Add to favorites'}
+            label={favorite ? 'Remove from favorites' : 'Add to favorites'}
             onPress={() => void toggleFavorite(track.id).then(onClose)}
           />
           {playlists.map((playlist) => (

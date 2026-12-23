@@ -16,7 +16,7 @@ export function OverflowMenu() {
     { key: 'equalizer', label: t('equalizer'), icon: 'options' as const, onPress: () => router.push('/equalizer') },
     { key: 'sleep', label: t('sleepTimer'), icon: 'moon' as const, onPress: () => router.push('/sleep-timer') },
     { key: 'scan', label: t('scan'), icon: 'refresh' as const, onPress: () => router.push('/scan') },
-    { key: 'settings', label: t('settings'), icon: 'settings-outline' as const, onPress: () => router.push('/settings/index') },
+    { key: 'settings', label: t('settings'), icon: 'settings-outline' as const, onPress: () => router.push('/settings') },
     { key: 'help', label: t('helpAndInfo'), icon: 'information-circle-outline' as const, onPress: () => router.push('/help') },
     {
       key: 'close',

@@ -1,36 +1,35 @@
 import { Stack, router } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { QueueSourceType, Track } from '@/core/types';
 import { MiniPlayer } from '@/features/player/MiniPlayer';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
-import { EmptyState } from '@/shared/ui/EmptyState';
-import { TrackActions } from '@/shared/ui/TrackActions';
-import { TrackRow } from '@/shared/ui/TrackRow';
+import { KeyboardArea } from '@/shared/ui/KeyboardArea';
+import { SongList } from '@/shared/ui/SongList';
 
 type Props = {
   title: string;
   tracks: Track[];
   sourceType: QueueSourceType;
   sourceId?: string | null;
-  emptyTitle?: string;
   headerRight?: React.ReactNode;
 };
 
-export function TrackListScreen({
-  title,
-  tracks,
-  sourceType,
-  sourceId = null,
-  emptyTitle = 'No songs',
-  headerRight,
-}: Props) {
-  const { colors } = useAppTheme();
+export function TrackListScreen({ title, tracks, sourceType, sourceId = null, headerRight }: Props) {
+  const { colors, onAccent } = useAppTheme();
   const playCollection = usePlayerStore((state) => state.playCollection);
-  const [selected, setSelected] = useState<Track | null>(null);
+
+  const play = (list: Track[], startIndex = 0) =>
+    void playCollection({
+      tracks: list,
+      startIndex,
+      name: title,
+      sourceType,
+      sourceId,
+      resumeIfSameSource: false,
+    });
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['bottom']}>
@@ -42,81 +41,34 @@ export function TrackListScreen({
           headerRight: () => headerRight ?? null,
         }}
       />
-      <View style={styles.toolbar}>
-        <Pressable
-          onPress={() =>
-            void playCollection({
-              tracks,
-              name: title,
-              sourceType,
-              sourceId,
-              resumeIfSameSource: false,
-            })
+      <KeyboardArea>
+        <SongList
+          listKey={`${sourceType}:${sourceId ?? ''}`}
+          tracks={tracks}
+          showIndex
+          onPlay={play}
+          toolbar={
+            <>
+              <Pressable onPress={() => play(tracks)} style={[styles.button, { backgroundColor: colors.accent }]}>
+                <Text style={{ color: onAccent, fontWeight: '800' }}>Play all</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => play([...tracks].sort(() => Math.random() - 0.5))}
+                style={[styles.button, { backgroundColor: colors.card }]}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>Shuffle</Text>
+              </Pressable>
+            </>
           }
-          style={[styles.playAll, { backgroundColor: colors.accent }]}>
-          <Text style={styles.playAllText}>Play all</Text>
-        </Pressable>
-        <Pressable
-          onPress={() =>
-            void playCollection({
-              tracks: [...tracks].sort(() => Math.random() - 0.5),
-              name: title,
-              sourceType,
-              sourceId,
-              resumeIfSameSource: false,
-            })
-          }
-          style={[styles.shuffle, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>Shuffle</Text>
-        </Pressable>
-      </View>
-      {tracks.length === 0 ? (
-        <EmptyState icon="musical-notes-outline" title={emptyTitle} subtitle="This collection has no local songs." />
-      ) : (
-        <FlatList
-          data={tracks}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => (
-            <TrackRow
-              track={item}
-              index={index}
-              onPress={() =>
-                void playCollection({
-                  tracks,
-                  startIndex: index,
-                  name: title,
-                  sourceType,
-                  sourceId,
-                })
-              }
-              onMore={() => setSelected(item)}
-            />
-          )}
         />
-      )}
-      <MiniPlayer onOpen={() => router.push('/now-playing')} />
-      <TrackActions track={selected} onClose={() => setSelected(null)} />
+        <MiniPlayer onOpen={() => router.push('/now-playing')} />
+      </KeyboardArea>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  toolbar: {
-    flexDirection: 'row',
-    gap: 10,
-    padding: 16,
-  },
-  playAll: {
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  playAllText: {
-    color: '#1B1F24',
-    fontWeight: '800',
-  },
-  shuffle: {
+  button: {
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 10,

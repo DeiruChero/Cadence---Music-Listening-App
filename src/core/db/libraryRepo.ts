@@ -2,7 +2,7 @@ import type { NativeAudioTrack } from '../../../modules/music-library';
 
 import type { Album, Artist, Folder, Genre, SortKey, Track } from '@/core/types';
 
-import { getDatabase } from './client';
+import { getDatabase, withWriteTransaction } from './client';
 import { mapTrack, type TrackRow } from './mappers';
 
 const SORT_SQL: Record<SortKey, string> = {
@@ -23,15 +23,15 @@ export async function replaceLibrary(tracks: NativeAudioTrack[]): Promise<void> 
   }>('SELECT id, play_count, last_played_at, favorite FROM tracks');
   const stats = new Map(existing.map((row) => [row.id, row]));
 
-  await db.withTransactionAsync(async () => {
+  await withWriteTransaction(async (db) => {
     await db.runAsync('DELETE FROM tracks');
     for (const track of tracks) {
       const previous = stats.get(track.id);
       await db.runAsync(
         `INSERT INTO tracks (
           id, uri, title, artist, album, album_id, artist_id, duration_ms, track_number, year,
-          folder_path, folder_name, filename, artwork_uri, genre, date_added, play_count, last_played_at, favorite
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          folder_path, folder_name, filename, artwork_uri, genre, composer, date_modified, date_added, play_count, last_played_at, favorite
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         track.id,
         track.uri,
         track.title,
@@ -47,6 +47,8 @@ export async function replaceLibrary(tracks: NativeAudioTrack[]): Promise<void> 
         track.filename,
         track.artworkUri,
         track.genre || 'Unknown genre',
+        track.composer || 'Unknown composer',
+        Math.round(track.dateModified || track.dateAdded),
         Math.round(track.dateAdded),
         previous?.play_count ?? 0,
         previous?.last_played_at ?? null,
@@ -236,15 +238,9 @@ export async function getMostPlayedTracks(limit = 50): Promise<Track[]> {
   return rows.map(mapTrack);
 }
 
-export async function toggleFavorite(trackId: string): Promise<boolean> {
+export async function setFavorite(trackId: string, favorite: boolean): Promise<void> {
   const db = await getDatabase();
-  const row = await db.getFirstAsync<{ favorite: number }>(
-    'SELECT favorite FROM tracks WHERE id = ?',
-    trackId,
-  );
-  const next = row?.favorite === 1 ? 0 : 1;
-  await db.runAsync('UPDATE tracks SET favorite = ? WHERE id = ?', next, trackId);
-  return next === 1;
+  await db.runAsync('UPDATE tracks SET favorite = ? WHERE id = ?', favorite ? 1 : 0, trackId);
 }
 
 export async function markTrackPlayed(trackId: string): Promise<void> {

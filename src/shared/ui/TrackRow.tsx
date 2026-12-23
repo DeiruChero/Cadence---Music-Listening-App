@@ -20,6 +20,7 @@ export function TrackRow({ track, index, onPress, onMore }: Props) {
   const { colors } = useAppTheme();
   const activeId = usePlayerStore((state) => state.tracks[state.currentIndex]?.id);
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
+  const favorite = useLibraryStore((state) => state.favoriteIds.has(track.id));
   const active = activeId === track.id;
 
   return (
@@ -39,7 +40,7 @@ export function TrackRow({ track, index, onPress, onMore }: Props) {
       </View>
       <Text style={[styles.duration, { color: colors.muted }]}>{formatDuration(track.durationMs)}</Text>
       <Pressable onPress={() => void toggleFavorite(track.id)} hitSlop={8} style={styles.iconBtn}>
-        <Ionicons name={track.favorite ? 'heart' : 'heart-outline'} size={18} color={track.favorite ? colors.accent : colors.muted} />
+        <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={18} color={favorite ? colors.accent : colors.muted} />
       </Pressable>
       {onMore ? (
         <Pressable onPress={onMore} hitSlop={8} style={styles.iconBtn}>

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TAB_ICONS } from '@/core/tabs';
@@ -22,6 +23,7 @@ import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { KeyboardArea } from '@/shared/ui/KeyboardArea';
 import { OverflowMenu } from '@/shared/ui/OverflowMenu';
 
 export default function HomeScreen() {
@@ -34,6 +36,38 @@ export default function HomeScreen() {
   const tabOrder = useSettingsStore((state) => state.tabOrder);
   const tabPosition = useSettingsStore((state) => state.tabPosition);
   const [section, setSection] = useState<TabId>('songs');
+  const history = useRef<TabId[]>([]);
+  const lastBackPress = useRef(0);
+
+  const openTab = useCallback(
+    (next: TabId) => {
+      if (next !== section) {
+        history.current = [...history.current.slice(-30), section];
+        setSection(next);
+      }
+    },
+    [section],
+  );
+
+  // Back walks through visited tabs, then asks for a second press before leaving.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        const previous = history.current.pop();
+        if (previous) {
+          setSection(previous);
+          return true;
+        }
+        if (Date.now() - lastBackPress.current < 2000) {
+          return false;
+        }
+        lastBackPress.current = Date.now();
+        ToastAndroid.show('Press BACK button again to exit', ToastAndroid.SHORT);
+        return true;
+      });
+      return () => subscription.remove();
+    }, []),
+  );
 
   const content = useMemo(() => {
     switch (section) {
@@ -57,24 +91,18 @@ export default function HomeScreen() {
   }, [section]);
 
   const tabs = (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.tabsScroll}
-      contentContainerStyle={styles.tabs}>
+    <View style={styles.tabs}>
       {tabOrder.map((id) => {
         const active = id === section;
         return (
-          <Pressable
-            key={id}
-            onPress={() => setSection(id)}
-            accessibilityLabel={t(id)}
-            style={[styles.tab, { backgroundColor: active ? colors.accent : colors.card }]}>
-            <Ionicons name={TAB_ICONS[id]} size={20} color={active ? onAccent : colors.text} />
+          <Pressable key={id} onPress={() => openTab(id)} accessibilityLabel={t(id)} style={styles.tabSlot}>
+            <View style={[styles.tab, { backgroundColor: active ? colors.accent : colors.card }]}>
+              <Ionicons name={TAB_ICONS[id]} size={20} color={active ? onAccent : colors.text} />
+            </View>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 
   if (!permissionGranted) {
@@ -106,21 +134,23 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.brand, { color: colors.text }]}>Cadence</Text>
-          <Text style={{ color: colors.muted }}>
-            {tracks.length} {t('localSongs')}
-          </Text>
+      <KeyboardArea>
+        <View style={styles.header}>
+          <View>
+            <Text style={[styles.brand, { color: colors.text }]}>Cadence</Text>
+            <Text style={{ color: colors.muted }}>
+              {tracks.length} {t('localSongs')}
+            </Text>
+          </View>
+          <OverflowMenu />
         </View>
-        <OverflowMenu />
-      </View>
 
-      {tabPosition === 'top' ? tabs : null}
-      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-      <View style={styles.body}>{content}</View>
-      {section !== 'nowPlaying' ? <MiniPlayer onOpen={() => setSection('nowPlaying')} /> : null}
-      {tabPosition === 'bottom' ? tabs : null}
+        {tabPosition === 'top' ? tabs : null}
+        {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+        <View style={styles.body}>{content}</View>
+        {section !== 'nowPlaying' ? <MiniPlayer onOpen={() => openTab('nowPlaying')} /> : null}
+        {tabPosition === 'bottom' ? tabs : null}
+      </KeyboardArea>
     </SafeAreaView>
   );
 }
@@ -139,24 +169,27 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '800',
   },
-  tabsScroll: {
-    flexGrow: 0,
-  },
   tabs: {
-    paddingHorizontal: 12,
-    gap: 8,
+    flexDirection: 'row',
+    paddingHorizontal: 6,
     paddingVertical: 8,
+  },
+  tabSlot: {
+    flex: 1,
     alignItems: 'center',
   },
   tab: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: '92%',
+    maxWidth: 48,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   body: {
     flex: 1,
+    minHeight: 0,
+    overflow: 'hidden',
   },
   error: {
     paddingHorizontal: 16,

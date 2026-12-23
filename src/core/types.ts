@@ -54,6 +54,8 @@ export type QueueSourceType =
   | 'favorites'
   | 'recent'
   | 'mostPlayed'
+  | 'recentlyAdded'
+  | 'notPlayed'
   | 'custom';
 
 export type Track = {
@@ -65,6 +67,8 @@ export type Track = {
   albumId: string;
   artistId: string;
   genre: string;
+  composer: string;
+  dateModified: number;
   durationMs: number;
   trackNumber: number;
   year: number;

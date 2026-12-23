@@ -14,5 +14,7 @@ export type NativeAudioTrack = {
   filename: string;
   artworkUri: string | null;
   genre: string;
+  composer: string;
+  dateModified: number;
   dateAdded: number;
 };

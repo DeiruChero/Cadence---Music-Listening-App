@@ -12,6 +12,8 @@ import type { RepeatMode, Track } from '@/core/types';
 let playlist: AudioPlaylist | null = null;
 const artworkCache = new Map<string, string>();
 
+const playlistListeners: ((engine: AudioPlaylist) => void)[] = [];
+
 export function getPlaylist(): AudioPlaylist {
   if (!playlist) {
     playlist = createAudioPlaylist({
@@ -19,8 +21,34 @@ export function getPlaylist(): AudioPlaylist {
       loop: 'none',
       updateInterval: 250,
     });
+    for (const listener of playlistListeners) {
+      listener(playlist);
+    }
   }
   return playlist;
+}
+
+// Runs for the current native player and for any replacement.
+export function onPlaylistCreated(listener: (engine: AudioPlaylist) => void): void {
+  listener(getPlaylist());
+  playlistListeners.push(listener);
+}
+
+// After an error or a system stop the native player sits idle and ignores play().
+export function isPlaylistStopped(engine: AudioPlaylist): boolean {
+  const status = engine.currentStatus;
+  return engine.trackCount > 0 && !status.isLoaded && !status.isBuffering;
+}
+
+export function resetPlaylist(): void {
+  const old = playlist;
+  playlist = null;
+  try {
+    old?.destroy();
+    old?.release();
+  } catch {
+    // The old player may already be released.
+  }
 }
 
 export async function configureAudioSession(): Promise<void> {

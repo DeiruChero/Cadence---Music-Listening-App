@@ -1,7 +1,7 @@
 import { createId } from '@/core/format';
 import type { PlaybackQueue, QueueSourceType, RepeatMode } from '@/core/types';
 
-import { getDatabase } from './client';
+import { getDatabase, withWriteTransaction } from './client';
 import { mapQueue, type QueueRow } from './mappers';
 
 async function getQueueTrackIds(queueId: string): Promise<string[]> {
@@ -64,11 +64,10 @@ export async function saveQueue(input: {
   repeatMode: RepeatMode;
   trackIds: string[];
 }): Promise<PlaybackQueue> {
-  const db = await getDatabase();
   const id = input.id ?? createId('q');
   const updatedAt = Date.now();
 
-  await db.withTransactionAsync(async () => {
+  await withWriteTransaction(async (db) => {
     await db.runAsync(
       `INSERT INTO queues(id, name, source_type, source_id, current_index, position_ms, shuffle, repeat_mode, updated_at)
        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
