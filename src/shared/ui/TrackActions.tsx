@@ -10,9 +10,10 @@ import { useAppTheme } from '@/shared/hooks/useAppTheme';
 type Props = {
   track: Track | null;
   onClose: () => void;
+  onRemove?: (track: Track) => Promise<void>;
 };
 
-export function TrackActions({ track, onClose }: Props) {
+export function TrackActions({ track, onClose, onRemove }: Props) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const playlists = useLibraryStore((state) => state.playlists);
@@ -32,6 +33,9 @@ export function TrackActions({ track, onClose }: Props) {
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <Pressable style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
           <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
+          {onRemove ? (
+            <Action label="Remove from this playlist" onPress={() => void onRemove(track).then(onClose)} />
+          ) : null}
           <Action label="Play next" onPress={() => void playNext(track).then(onClose)} />
           <Action label="Add to queue" onPress={() => void addToQueue(track).then(onClose)} />
           <Action

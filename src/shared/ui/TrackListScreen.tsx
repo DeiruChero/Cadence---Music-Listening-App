@@ -16,9 +16,10 @@ type Props = {
   sourceId?: string | null;
   headerRight?: React.ReactNode;
   toolbarExtra?: React.ReactNode;
+  onRemove?: (track: Track) => Promise<void>;
 };
 
-export function TrackListScreen({ title, tracks, sourceType, sourceId = null, headerRight, toolbarExtra }: Props) {
+export function TrackListScreen({ title, tracks, sourceType, sourceId = null, headerRight, toolbarExtra, onRemove }: Props) {
   const { colors, onAccent } = useAppTheme();
   const playCollection = usePlayerStore((state) => state.playCollection);
 
@@ -47,6 +48,7 @@ export function TrackListScreen({ title, tracks, sourceType, sourceId = null, he
           listKey={`${sourceType}:${sourceId ?? ''}`}
           tracks={tracks}
           showIndex
+          onRemove={onRemove}
           onPlay={play}
           toolbar={
             <>

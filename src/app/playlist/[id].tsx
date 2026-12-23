@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
-import { deletePlaylist, getPlaylistTracks } from '@/core/db/playlistRepo';
+import { deletePlaylist, getPlaylistTracks, removeTrackFromPlaylist } from '@/core/db/playlistRepo';
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
@@ -31,6 +31,11 @@ export default function PlaylistScreen() {
       tracks={tracks}
       sourceType="playlist"
       sourceId={id ?? null}
+      onRemove={async (track) => {
+        if (!id) return;
+        await removeTrackFromPlaylist(id, track.id);
+        await refresh();
+      }}
       toolbarExtra={
         <Pressable
           onPress={() => router.push({ pathname: '/playlist/add', params: { id } })}

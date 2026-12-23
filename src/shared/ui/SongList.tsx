@@ -21,6 +21,7 @@ type Props = {
   showActions?: boolean;
   autoFocusSearch?: boolean;
   toolbar?: React.ReactNode;
+  onRemove?: (track: Track) => Promise<void>;
 };
 
 export function SongList({
@@ -31,6 +32,7 @@ export function SongList({
   showActions = true,
   autoFocusSearch = false,
   toolbar,
+  onRemove,
 }: Props) {
   const { colors, onAccent } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -166,7 +168,7 @@ export function SongList({
         </View>
       </Modal>
 
-      <TrackActions track={selected} onClose={() => setSelected(null)} />
+      <TrackActions track={selected} onClose={() => setSelected(null)} onRemove={onRemove} />
     </View>
   );
 }
