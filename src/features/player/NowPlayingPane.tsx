@@ -2,11 +2,13 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { Artwork } from '@/shared/ui/Artwork';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { PlaylistPicker } from '@/shared/ui/PlaylistPicker';
 
 import { SeekBar } from './SeekBar';
 
@@ -17,6 +19,7 @@ export function NowPlayingPane() {
   const track = player.tracks[player.currentIndex];
   const favorite = useLibraryStore((state) => (track ? state.favoriteIds.has(track.id) : false));
   const [artSize, setArtSize] = useState(0);
+  const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
 
   if (!track) {
     return (
@@ -78,10 +81,16 @@ export function NowPlayingPane() {
           <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={favorite ? colors.accent : colors.text} />
           <Text style={{ color: colors.text }}>Favorite</Text>
         </Pressable>
-        <Text style={{ color: colors.muted }}>
-          {player.repeatMode === 'one' ? 'Repeat one' : player.repeatMode === 'all' ? 'Repeat all' : 'Repeat off'}
-        </Text>
+        <View style={styles.footerRight}>
+          <Pressable onPress={() => setPickerTrack(track)} hitSlop={10} accessibilityLabel="Add to playlist">
+            <MaterialIcons name="playlist-add" size={28} color={colors.text} />
+          </Pressable>
+          <Text style={{ color: colors.muted }}>
+            {player.repeatMode === 'one' ? 'Repeat one' : player.repeatMode === 'all' ? 'Repeat all' : 'Repeat off'}
+          </Text>
+        </View>
       </View>
+      {pickerTrack ? <PlaylistPicker track={pickerTrack} onClose={() => setPickerTrack(null)} /> : null}
     </View>
   );
 }
@@ -142,6 +151,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  footerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   footerBtn: {
     flexDirection: 'row',

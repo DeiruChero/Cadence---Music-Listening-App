@@ -1,0 +1,143 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
+
+import { addTracksToPlaylist, createPlaylist, getPlaylistIdsWithTrack } from '@/core/db/playlistRepo';
+import { formatCount } from '@/core/format';
+import type { Track } from '@/core/types';
+import { useLibraryStore } from '@/features/library/libraryStore';
+import { useAppTheme } from '@/shared/hooks/useAppTheme';
+
+type Props = {
+  track: Track;
+  onClose: () => void;
+};
+
+export function PlaylistPicker({ track, onClose }: Props) {
+  const { colors, onAccent } = useAppTheme();
+  const playlists = useLibraryStore((state) => state.playlists);
+  const refresh = useLibraryStore((state) => state.refresh);
+  const [name, setName] = useState('');
+  const [containing, setContaining] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    void getPlaylistIdsWithTrack(track.id).then(setContaining);
+  }, [track.id]);
+
+  const addTo = async (playlistId: string, playlistName: string) => {
+    await addTracksToPlaylist(playlistId, [track.id]);
+    await refresh();
+    if (Platform.OS === 'android') {
+      ToastAndroid.show(`Added to ${playlistName}`, ToastAndroid.SHORT);
+    }
+    onClose();
+  };
+
+  const createAndAdd = async () => {
+    if (saving || !name.trim()) {
+      return;
+    }
+    setSaving(true);
+    const playlist = await createPlaylist(name);
+    await addTo(playlist.id, playlist.name);
+  };
+
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+      {/* The dialog sits near the top so the keyboard never covers it. */}
+      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.heading, { color: colors.text }]}>Add to playlist</Text>
+          <Text numberOfLines={1} style={{ color: colors.muted }}>
+            {track.title}
+          </Text>
+          <View style={styles.createRow}>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              onSubmitEditing={() => void createAndAdd()}
+              placeholder="New playlist name"
+              placeholderTextColor={colors.muted}
+              style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
+            />
+            <Pressable
+              onPress={() => void createAndAdd()}
+              style={[styles.create, { backgroundColor: colors.accent, opacity: name.trim() ? 1 : 0.5 }]}>
+              <Text style={{ color: onAccent, fontWeight: '700' }}>Create</Text>
+            </Pressable>
+          </View>
+          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+            {playlists.length === 0 ? (
+              <Text style={{ color: colors.muted, paddingVertical: 12 }}>No playlists yet.</Text>
+            ) : null}
+            {playlists.map((playlist) => {
+              const added = containing.includes(playlist.id);
+              return (
+                <Pressable
+                  key={playlist.id}
+                  disabled={added}
+                  onPress={() => void addTo(playlist.id, playlist.name)}
+                  style={styles.row}>
+                  <Ionicons name={added ? 'checkmark-circle' : 'add-circle-outline'} size={22} color={colors.accent} />
+                  <Text numberOfLines={1} style={[styles.rowName, { color: colors.text }]}>
+                    {playlist.name}
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    {added ? 'Added' : formatCount(playlist.trackCount, 'song')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    paddingTop: 80,
+    paddingHorizontal: 20,
+  },
+  dialog: {
+    borderRadius: 20,
+    padding: 20,
+    gap: 8,
+    maxHeight: '60%',
+  },
+  heading: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  createRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
+  },
+  input: {
+    flex: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  create: {
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+  },
+  list: { flexGrow: 0 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  rowName: {
+    flex: 1,
+    fontSize: 16,
+  },
+});

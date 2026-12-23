@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
 import { deletePlaylist, getPlaylistTracks } from '@/core/db/playlistRepo';
 import type { Track } from '@/core/types';
@@ -16,11 +16,14 @@ export default function PlaylistScreen() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const playlist = playlists.find((item) => item.id === id);
 
+  // updatedAt changes whenever songs are added, from this screen or the player.
+  const updatedAt = playlist?.updatedAt;
+
   useEffect(() => {
     if (id) {
       void getPlaylistTracks(id).then(setTracks);
     }
-  }, [id]);
+  }, [id, updatedAt]);
 
   return (
     <TrackListScreen
@@ -28,6 +31,13 @@ export default function PlaylistScreen() {
       tracks={tracks}
       sourceType="playlist"
       sourceId={id ?? null}
+      toolbarExtra={
+        <Pressable
+          onPress={() => router.push({ pathname: '/playlist/add', params: { id } })}
+          style={[styles.addSongs, { backgroundColor: colors.card }]}>
+          <Text style={{ color: colors.accent, fontWeight: '800' }}>+ Add songs</Text>
+        </Pressable>
+      }
       headerRight={
         <Pressable
           onPress={() => {
@@ -49,3 +59,11 @@ export default function PlaylistScreen() {
     />
   );
 }
+
+const styles = StyleSheet.create({
+  addSongs: {
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+});

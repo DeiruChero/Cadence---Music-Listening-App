@@ -1,7 +1,7 @@
 import { createId } from '@/core/format';
 import type { Playlist, Track } from '@/core/types';
 
-import { getDatabase } from './client';
+import { getDatabase, withWriteTransaction } from './client';
 import { mapPlaylist, mapTrack, type PlaylistRow, type TrackRow } from './mappers';
 
 export async function getPlaylists(): Promise<Playlist[]> {
@@ -96,4 +96,34 @@ export async function removeTrackFromPlaylist(playlistId: string, trackId: strin
     trackId,
   );
   await db.runAsync('UPDATE playlists SET updated_at = ? WHERE id = ?', Date.now(), playlistId);
+}
+
+export async function addTracksToPlaylist(playlistId: string, trackIds: string[]): Promise<void> {
+  await withWriteTransaction(async (db) => {
+    const last = await db.getFirstAsync<{ position: number }>(
+      'SELECT COALESCE(MAX(position), -1) AS position FROM playlist_tracks WHERE playlist_id = ?',
+      playlistId,
+    );
+    let position = last?.position ?? -1;
+    for (const trackId of trackIds) {
+      position += 1;
+      // The primary key ignores songs that are already in the playlist.
+      await db.runAsync(
+        'INSERT OR IGNORE INTO playlist_tracks(playlist_id, track_id, position) VALUES(?, ?, ?)',
+        playlistId,
+        trackId,
+        position,
+      );
+    }
+    await db.runAsync('UPDATE playlists SET updated_at = ? WHERE id = ?', Date.now(), playlistId);
+  });
+}
+
+export async function getPlaylistIdsWithTrack(trackId: string): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ playlist_id: string }>(
+    'SELECT playlist_id FROM playlist_tracks WHERE track_id = ?',
+    trackId,
+  );
+  return rows.map((row) => row.playlist_id);
 }

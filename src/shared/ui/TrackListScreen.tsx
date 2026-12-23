@@ -15,9 +15,10 @@ type Props = {
   sourceType: QueueSourceType;
   sourceId?: string | null;
   headerRight?: React.ReactNode;
+  toolbarExtra?: React.ReactNode;
 };
 
-export function TrackListScreen({ title, tracks, sourceType, sourceId = null, headerRight }: Props) {
+export function TrackListScreen({ title, tracks, sourceType, sourceId = null, headerRight, toolbarExtra }: Props) {
   const { colors, onAccent } = useAppTheme();
   const playCollection = usePlayerStore((state) => state.playCollection);
 
@@ -57,6 +58,7 @@ export function TrackListScreen({ title, tracks, sourceType, sourceId = null, he
                 style={[styles.button, { backgroundColor: colors.card }]}>
                 <Text style={{ color: colors.text, fontWeight: '700' }}>Shuffle</Text>
               </Pressable>
+              {toolbarExtra}
             </>
           }
         />
