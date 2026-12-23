@@ -53,6 +53,7 @@ async function scanWithMediaLibrary(): Promise<NativeAudioTrack[]> {
         folderName: folder.folderName,
         filename: asset.filename,
         artworkUri: null,
+        genre: 'Unknown genre',
         dateAdded: asset.creationTime ?? Date.now(),
       });
     }

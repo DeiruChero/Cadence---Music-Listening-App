@@ -31,6 +31,7 @@ type PlayerState = {
   shuffle: boolean;
   repeatMode: RepeatMode;
   sleepAt: number | null;
+  sleepSongsLeft: number | null;
   initialize: () => Promise<void>;
   playCollection: (input: {
     tracks: Track[];
@@ -53,6 +54,7 @@ type PlayerState = {
   addToQueue: (track: Track) => Promise<void>;
   removeFromQueue: (index: number) => Promise<void>;
   setSleepTimer: (minutes: number | null) => void;
+  setSleepAfterSongs: (count: number | null) => void;
   syncFromEngine: () => void;
 };
 
@@ -108,6 +110,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   shuffle: false,
   repeatMode: 'off',
   sleepAt: null,
+  sleepSongsLeft: null,
   initialize: async () => {
     try {
       await configureAudioSession();
@@ -125,6 +128,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         if (track && track.id !== lastCountedTrackId) {
           lastCountedTrackId = track.id;
           void markTrackPlayed(track.id).then(() => useLibraryStore.getState().refresh());
+          const remaining = get().sleepSongsLeft;
+          if (remaining != null) {
+            if (remaining <= 1) {
+              playlist.pause();
+              set({ isPlaying: false, sleepSongsLeft: null, sleepAt: null });
+            } else {
+              set({ sleepSongsLeft: remaining - 1 });
+            }
+          }
         }
         syncLockScreen(track ?? null, playlist.playing);
         schedulePersist(get);
@@ -369,17 +381,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       return;
     }
     const sleepAt = Date.now() + minutes * 60_000;
-    set({ sleepAt });
+    set({ sleepAt, sleepSongsLeft: null });
     sleepTimer = setInterval(() => {
       if (Date.now() >= sleepAt) {
         getPlaylist().pause();
-        set({ isPlaying: false, sleepAt: null });
+        set({ isPlaying: false, sleepAt: null, sleepSongsLeft: null });
         if (sleepTimer) {
           clearInterval(sleepTimer);
           sleepTimer = null;
         }
       }
     }, 1000);
+  },
+  setSleepAfterSongs: (count) => {
+    if (sleepTimer) {
+      clearInterval(sleepTimer);
+      sleepTimer = null;
+    }
+    set({ sleepSongsLeft: count && count > 0 ? count : null, sleepAt: null });
   },
   syncFromEngine: () => {
     const engine = getPlaylist();

@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS tracks (
   folder_name TEXT NOT NULL,
   filename TEXT NOT NULL,
   artwork_uri TEXT,
+  genre TEXT NOT NULL DEFAULT 'Unknown genre',
   date_added INTEGER NOT NULL DEFAULT 0,
   play_count INTEGER NOT NULL DEFAULT 0,
   last_played_at INTEGER,

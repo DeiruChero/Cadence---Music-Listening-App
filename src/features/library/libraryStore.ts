@@ -5,6 +5,7 @@ import {
   getArtists,
   getFavoriteTracks,
   getFolders,
+  getGenres,
   getMostPlayedTracks,
   getRecentTracks,
   getTracks,
@@ -13,7 +14,7 @@ import {
 } from '@/core/db/libraryRepo';
 import { getPlaylists } from '@/core/db/playlistRepo';
 import { getQueues } from '@/core/db/queueRepo';
-import type { Album, Artist, Folder, PlaybackQueue, Playlist, SortKey, Track } from '@/core/types';
+import type { Album, Artist, Folder, Genre, PlaybackQueue, Playlist, SortKey, Track } from '@/core/types';
 
 import { getLibraryPermission, isExpoGo, requestLibraryPermission } from './permissions';
 import { scanDeviceLibrary } from './scanner';
@@ -28,6 +29,7 @@ type LibraryState = {
   albums: Album[];
   artists: Artist[];
   folders: Folder[];
+  genres: Genre[];
   playlists: Playlist[];
   queues: PlaybackQueue[];
   favorites: Track[];
@@ -43,11 +45,12 @@ type LibraryState = {
 };
 
 async function loadCollections(sort: SortKey, linearFolders: boolean) {
-  const [tracks, albums, artists, folders, playlists, queues, favorites, recents, mostPlayed] =
+  const [tracks, albums, artists, genres, folders, playlists, queues, favorites, recents, mostPlayed] =
     await Promise.all([
       getTracks(sort),
       getAlbums(),
       getArtists(),
+      getGenres(),
       getFolders(linearFolders),
       getPlaylists(),
       getQueues(),
@@ -56,7 +59,7 @@ async function loadCollections(sort: SortKey, linearFolders: boolean) {
       getMostPlayedTracks(),
     ]);
 
-  return { tracks, albums, artists, folders, playlists, queues, favorites, recents, mostPlayed };
+  return { tracks, albums, artists, genres, folders, playlists, queues, favorites, recents, mostPlayed };
 }
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
@@ -69,6 +72,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   albums: [],
   artists: [],
   folders: [],
+  genres: [],
   playlists: [],
   queues: [],
   favorites: [],

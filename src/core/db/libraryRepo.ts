@@ -1,6 +1,6 @@
 import type { NativeAudioTrack } from '../../../modules/music-library';
 
-import type { Album, Artist, Folder, SortKey, Track } from '@/core/types';
+import type { Album, Artist, Folder, Genre, SortKey, Track } from '@/core/types';
 
 import { getDatabase } from './client';
 import { mapTrack, type TrackRow } from './mappers';
@@ -30,8 +30,8 @@ export async function replaceLibrary(tracks: NativeAudioTrack[]): Promise<void> 
       await db.runAsync(
         `INSERT INTO tracks (
           id, uri, title, artist, album, album_id, artist_id, duration_ms, track_number, year,
-          folder_path, folder_name, filename, artwork_uri, date_added, play_count, last_played_at, favorite
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          folder_path, folder_name, filename, artwork_uri, genre, date_added, play_count, last_played_at, favorite
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         track.id,
         track.uri,
         track.title,
@@ -46,6 +46,7 @@ export async function replaceLibrary(tracks: NativeAudioTrack[]): Promise<void> 
         track.folderName,
         track.filename,
         track.artworkUri,
+        track.genre || 'Unknown genre',
         Math.round(track.dateAdded),
         previous?.play_count ?? 0,
         previous?.last_played_at ?? null,
@@ -141,6 +142,28 @@ export async function getArtists(): Promise<Artist[]> {
      GROUP BY artist
      ORDER BY artist COLLATE NOCASE ASC`,
   );
+}
+
+export async function getGenres(): Promise<Genre[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Genre>(
+    `SELECT
+        genre AS id,
+        genre AS name,
+        COUNT(*) AS trackCount
+     FROM tracks
+     GROUP BY genre
+     ORDER BY genre COLLATE NOCASE ASC`,
+  );
+}
+
+export async function getGenreTracks(genre: string): Promise<Track[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<TrackRow>(
+    `SELECT * FROM tracks WHERE genre = ? ORDER BY title COLLATE NOCASE ASC`,
+    genre,
+  );
+  return rows.map(mapTrack);
 }
 
 export async function getArtistTracks(artist: string): Promise<Track[]> {

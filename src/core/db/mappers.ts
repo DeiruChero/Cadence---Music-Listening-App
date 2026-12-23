@@ -15,6 +15,7 @@ export type TrackRow = {
   folder_name: string;
   filename: string;
   artwork_uri: string | null;
+  genre: string;
   date_added: number;
   play_count: number;
   last_played_at: number | null;
@@ -57,6 +58,7 @@ export function mapTrack(row: TrackRow): Track {
     folderName: row.folder_name,
     filename: row.filename,
     artworkUri: row.artwork_uri,
+    genre: row.genre || 'Unknown genre',
     dateAdded: row.date_added,
     playCount: row.play_count,
     lastPlayedAt: row.last_played_at,

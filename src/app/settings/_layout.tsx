@@ -1,0 +1,32 @@
+import { Stack } from 'expo-router';
+
+import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
+
+export default function SettingsLayout() {
+  const { colors } = useAppTheme();
+  const { t } = useI18n();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.bg },
+        headerTintColor: colors.text,
+        headerTitleStyle: { color: colors.text },
+        contentStyle: { backgroundColor: colors.bg },
+      }}>
+      <Stack.Screen name="index" options={{ title: t('settings') }} />
+      <Stack.Screen name="language" options={{ title: t('language') }} />
+      <Stack.Screen name="interface" options={{ title: t('interface') }} />
+      <Stack.Screen name="theme" options={{ title: t('theme') }} />
+      <Stack.Screen name="accent" options={{ title: t('accentColor') }} />
+      <Stack.Screen name="tab-position" options={{ title: t('tabPosition') }} />
+      <Stack.Screen name="arrange-tabs" options={{ title: t('arrangeTabs') }} />
+      <Stack.Screen name="tabs" options={{ title: t('individualTabSettings') }} />
+      <Stack.Screen name="tab/[id]" options={{ title: t('individualTabSettings') }} />
+      <Stack.Screen name="options" options={{ title: t('optionsAndMenus') }} />
+      <Stack.Screen name="menus" options={{ title: t('optionsAndMenus') }} />
+    </Stack>
+  );
+}

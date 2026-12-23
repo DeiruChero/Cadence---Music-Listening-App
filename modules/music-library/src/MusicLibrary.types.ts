@@ -13,5 +13,6 @@ export type NativeAudioTrack = {
   folderName: string;
   filename: string;
   artworkUri: string | null;
+  genre: string;
   dateAdded: number;
 };

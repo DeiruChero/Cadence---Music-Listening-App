@@ -1,45 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlbumsPane, ArtistsPane, FoldersPane, PlaylistsPane, QueuesPane } from '@/features/library/LibraryPanes';
+import { TAB_ICONS } from '@/core/tabs';
+import type { TabId } from '@/core/types';
+import {
+  AlbumsPane,
+  ArtistsPane,
+  FoldersPane,
+  GenresPane,
+  PlaylistsPane,
+  QueuesPane,
+} from '@/features/library/LibraryPanes';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { isExpoGo } from '@/features/library/permissions';
 import { SongsPane } from '@/features/library/SongsPane';
 import { MiniPlayer } from '@/features/player/MiniPlayer';
 import { NowPlayingPane } from '@/features/player/NowPlayingPane';
+import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { EmptyState } from '@/shared/ui/EmptyState';
-
-const SECTIONS = [
-  { id: 'player', label: 'Player' },
-  { id: 'queue', label: 'Queue' },
-  { id: 'folders', label: 'Folders' },
-  { id: 'albums', label: 'Albums' },
-  { id: 'artists', label: 'Artists' },
-  { id: 'songs', label: 'Songs' },
-  { id: 'playlists', label: 'Playlists' },
-] as const;
-
-type SectionId = (typeof SECTIONS)[number]['id'];
+import { OverflowMenu } from '@/shared/ui/OverflowMenu';
 
 export default function HomeScreen() {
-  const { colors } = useAppTheme();
+  const { colors, onAccent } = useAppTheme();
+  const { t } = useI18n();
   const permissionGranted = useLibraryStore((state) => state.permissionGranted);
-  const scanning = useLibraryStore((state) => state.scanning);
   const error = useLibraryStore((state) => state.error);
   const tracks = useLibraryStore((state) => state.tracks);
   const requestAccess = useLibraryStore((state) => state.requestAccess);
-  const rescan = useLibraryStore((state) => state.rescan);
-  const [section, setSection] = useState<SectionId>('songs');
+  const tabOrder = useSettingsStore((state) => state.tabOrder);
+  const tabPosition = useSettingsStore((state) => state.tabPosition);
+  const [section, setSection] = useState<TabId>('songs');
 
   const content = useMemo(() => {
     switch (section) {
-      case 'player':
+      case 'nowPlaying':
         return <NowPlayingPane />;
-      case 'queue':
+      case 'queues':
         return <QueuesPane />;
       case 'folders':
         return <FoldersPane />;
@@ -47,12 +47,35 @@ export default function HomeScreen() {
         return <AlbumsPane />;
       case 'artists':
         return <ArtistsPane />;
+      case 'genres':
+        return <GenresPane />;
       case 'playlists':
         return <PlaylistsPane />;
       default:
         return <SongsPane />;
     }
   }, [section]);
+
+  const tabs = (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabsScroll}
+      contentContainerStyle={styles.tabs}>
+      {tabOrder.map((id) => {
+        const active = id === section;
+        return (
+          <Pressable
+            key={id}
+            onPress={() => setSection(id)}
+            accessibilityLabel={t(id)}
+            style={[styles.tab, { backgroundColor: active ? colors.accent : colors.card }]}>
+            <Ionicons name={TAB_ICONS[id]} size={20} color={active ? onAccent : colors.text} />
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
 
   if (!permissionGranted) {
     const expoGo = isExpoGo();
@@ -86,42 +109,18 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <View>
           <Text style={[styles.brand, { color: colors.text }]}>Cadence</Text>
-          <Text style={{ color: colors.muted }}>{tracks.length} local songs</Text>
+          <Text style={{ color: colors.muted }}>
+            {tracks.length} {t('localSongs')}
+          </Text>
         </View>
-        <View style={styles.headerActions}>
-          <Pressable onPress={() => router.push('/search')} style={styles.iconBtn}>
-            <Ionicons name="search" size={22} color={colors.text} />
-          </Pressable>
-          <Pressable onPress={() => void rescan()} style={styles.iconBtn}>
-            {scanning ? <ActivityIndicator color={colors.accent} /> : <Ionicons name="refresh" size={22} color={colors.text} />}
-          </Pressable>
-          <Pressable onPress={() => router.push('/settings')} style={styles.iconBtn}>
-            <Ionicons name="settings-outline" size={22} color={colors.text} />
-          </Pressable>
-        </View>
+        <OverflowMenu />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabsScroll}
-        contentContainerStyle={styles.tabs}>
-        {SECTIONS.map((item) => {
-          const active = item.id === section;
-          return (
-            <Pressable
-              key={item.id}
-              onPress={() => setSection(item.id)}
-              style={[styles.tab, { backgroundColor: active ? colors.accent : colors.card }]}>
-              <Text style={{ color: active ? '#1B1F24' : colors.text, fontWeight: '700' }}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
+      {tabPosition === 'top' ? tabs : null}
       {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
       <View style={styles.body}>{content}</View>
-      {section !== 'player' ? <MiniPlayer onOpen={() => setSection('player')} /> : null}
+      {section !== 'nowPlaying' ? <MiniPlayer onOpen={() => setSection('nowPlaying')} /> : null}
+      {tabPosition === 'bottom' ? tabs : null}
     </SafeAreaView>
   );
 }
@@ -140,26 +139,21 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '800',
   },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBtn: {
-    padding: 8,
-  },
   tabsScroll: {
     flexGrow: 0,
   },
   tabs: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     gap: 8,
-    paddingBottom: 8,
+    paddingVertical: 8,
     alignItems: 'center',
   },
   tab: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   body: {
     flex: 1,

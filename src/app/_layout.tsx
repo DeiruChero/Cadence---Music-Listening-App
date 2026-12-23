@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { getDatabase } from '@/core/db/client';
@@ -10,6 +12,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +23,7 @@ export default function RootLayout() {
   const libraryReady = useLibraryStore((state) => state.ready);
   const initializePlayer = usePlayerStore((state) => state.initialize);
   const { colors, scheme } = useAppTheme();
+  const { t } = useI18n();
 
   useEffect(() => {
     void (async () => {
@@ -46,6 +50,17 @@ export default function RootLayout() {
     })();
   }, [bootstrapLibrary, initializePlayer, settingsHydrated]);
 
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.bg);
+    if (Platform.OS === 'android') {
+      try {
+        NavigationBar.setStyle(scheme === 'dark' ? 'light' : 'dark');
+      } catch {
+        // Older development builds may not include the navigation bar module yet.
+      }
+    }
+  }, [colors.bg, scheme]);
+
   if (!settingsHydrated || !libraryReady) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, gap: 12 }}>
@@ -58,15 +73,23 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {Platform.OS === 'android' ? <NavigationBar style={scheme === 'dark' ? 'light' : 'dark'} /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          headerTitleStyle: { color: colors.text },
           contentStyle: { backgroundColor: colors.bg },
         }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="search" options={{ title: 'Search' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="now-playing" options={{ title: 'Now playing' }} />
+        <Stack.Screen name="search" options={{ title: t('search') }} />
+        <Stack.Screen name="settings" options={{ title: t('settings'), headerShown: false }} />
+        <Stack.Screen name="now-playing" options={{ title: t('nowPlaying') }} />
+        <Stack.Screen name="equalizer" options={{ title: t('equalizer') }} />
+        <Stack.Screen name="sleep-timer" options={{ title: t('sleepTimer') }} />
+        <Stack.Screen name="scan" options={{ title: t('scan') }} />
+        <Stack.Screen name="help" options={{ title: t('helpAndInfo') }} />
       </Stack>
     </GestureHandlerRootView>
   );

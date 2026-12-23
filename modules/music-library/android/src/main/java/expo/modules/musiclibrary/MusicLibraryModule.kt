@@ -30,6 +30,7 @@ data class AudioTrackRecord(
   val folderName: String,
   val filename: String,
   val artworkUri: String?,
+  val genre: String,
   val dateAdded: Double
 )
 
@@ -61,6 +62,10 @@ class MusicLibraryModule : Module() {
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       projection.add(MediaStore.Audio.Media.RELATIVE_PATH)
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      projection.add(MediaStore.Audio.Media.GENRE)
     }
 
     val selection = buildString {
@@ -95,6 +100,11 @@ class MusicLibraryModule : Module() {
       } else {
         -1
       }
+      val genreCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
+      } else {
+        -1
+      }
 
       while (cursor.moveToNext()) {
         val id = cursor.getLong(idCol)
@@ -126,6 +136,11 @@ class MusicLibraryModule : Module() {
             folderName = folderPath.trimEnd('/').substringAfterLast('/').ifBlank { "Storage" },
             filename = filename,
             artworkUri = artworkUri,
+            genre = if (genreCol >= 0) {
+              cursor.stringOr(genreCol, "Unknown genre").normalizeUnknown("Unknown genre")
+            } else {
+              "Unknown genre"
+            },
             dateAdded = cursor.longOr(addedCol, 0L).toDouble() * 1000.0
           )
         )

@@ -100,6 +100,25 @@ export function ArtistsPane() {
   );
 }
 
+export function GenresPane() {
+  const genres = useLibraryStore((state) => state.genres);
+  if (genres.length === 0) {
+    return <EmptyState icon="musical-notes-outline" title="No genres" subtitle="Genre tags from your local files will show up here." />;
+  }
+
+  return (
+    <CollectionList
+      data={genres.map((genre) => ({
+        id: genre.id,
+        title: genre.name,
+        subtitle: formatCount(genre.trackCount, 'song'),
+        icon: 'musical-notes' as const,
+      }))}
+      onPress={(item) => router.push({ pathname: '/genre/[id]', params: { id: item.id } })}
+    />
+  );
+}
+
 export function PlaylistsPane() {
   const { colors } = useAppTheme();
   const playlists = useLibraryStore((state) => state.playlists);

@@ -1,6 +1,46 @@
 export type RepeatMode = 'off' | 'all' | 'one';
 
-export type ThemePreference = 'system' | 'light' | 'dark';
+export type ThemePreference = 'system' | 'light' | 'dark' | 'amoled' | 'dayNight';
+
+export type AccentColorId =
+  | 'golden'
+  | 'red'
+  | 'blue'
+  | 'green'
+  | 'yellow'
+  | 'silver'
+  | 'purple'
+  | 'magenta'
+  | 'cyan'
+  | 'orange';
+
+export type LanguageId =
+  | 'en'
+  | 'hi'
+  | 'ja'
+  | 'ur'
+  | 'ko'
+  | 'id'
+  | 'es'
+  | 'ar'
+  | 'zh'
+  | 'pt'
+  | 'fr'
+  | 'de'
+  | 'bn'
+  | 'ta';
+
+export type TabPosition = 'top' | 'bottom';
+
+export type TabId =
+  | 'nowPlaying'
+  | 'queues'
+  | 'folders'
+  | 'albums'
+  | 'artists'
+  | 'genres'
+  | 'songs'
+  | 'playlists';
 
 export type SortKey = 'title' | 'artist' | 'album' | 'duration' | 'dateAdded';
 
@@ -8,6 +48,7 @@ export type QueueSourceType =
   | 'songs'
   | 'album'
   | 'artist'
+  | 'genre'
   | 'folder'
   | 'playlist'
   | 'favorites'
@@ -23,6 +64,7 @@ export type Track = {
   album: string;
   albumId: string;
   artistId: string;
+  genre: string;
   durationMs: number;
   trackNumber: number;
   year: number;
@@ -51,6 +93,12 @@ export type Artist = {
   name: string;
   trackCount: number;
   albumCount: number;
+};
+
+export type Genre = {
+  id: string;
+  name: string;
+  trackCount: number;
 };
 
 export type Folder = {
@@ -83,6 +131,10 @@ export type PlaybackQueue = {
 
 export type AppSettings = {
   theme: ThemePreference;
+  accentColor: AccentColorId;
+  language: LanguageId;
+  tabPosition: TabPosition;
+  tabOrder: TabId[];
   minDurationMs: number;
   resumeOnLaunch: boolean;
   folderView: 'hierarchical' | 'linear';
