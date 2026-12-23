@@ -1,9 +1,11 @@
 import { Stack, router } from 'expo-router';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { QueueSourceType, Track } from '@/core/types';
 import { MiniPlayer } from '@/features/player/MiniPlayer';
+import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { KeyboardArea } from '@/shared/ui/KeyboardArea';
@@ -19,9 +21,15 @@ type Props = {
   onRemove?: (track: Track) => Promise<void>;
 };
 
-export function TrackListScreen({ title, tracks, sourceType, sourceId = null, headerRight, toolbarExtra, onRemove }: Props) {
+export function TrackListScreen({ title, tracks: loaded, sourceType, sourceId = null, headerRight, toolbarExtra, onRemove }: Props) {
   const { colors, onAccent } = useAppTheme();
   const playCollection = usePlayerStore((state) => state.playCollection);
+
+  const library = useLibraryStore((state) => state.tracks);
+  const tracks = useMemo(() => {
+    const ids = new Set(library.map((track) => track.id));
+    return loaded.filter((track) => ids.has(track.id));
+  }, [library, loaded]);
 
   const play = (list: Track[], startIndex = 0) =>
     void playCollection({

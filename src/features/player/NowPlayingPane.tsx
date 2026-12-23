@@ -90,7 +90,7 @@ export function NowPlayingPane() {
           </Text>
         </View>
       </View>
-      {pickerTrack ? <PlaylistPicker track={pickerTrack} onClose={() => setPickerTrack(null)} /> : null}
+      {pickerTrack ? <PlaylistPicker tracks={[pickerTrack]} onClose={() => setPickerTrack(null)} /> : null}
     </View>
   );
 }

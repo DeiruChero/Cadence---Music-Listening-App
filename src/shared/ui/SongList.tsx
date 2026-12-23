@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SORT_FIELDS, SORT_MODES, sortSongs, type SongEntry, type SongSort } from '@/core/songSort';
@@ -9,6 +10,7 @@ import { DEFAULT_LIST_SORT, useSortStore } from '@/features/library/sortStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 
 import { EmptyState } from './EmptyState';
+import { SelectionActions } from './SelectionActions';
 import { TrackActions } from './TrackActions';
 import { TrackRow } from './TrackRow';
 
@@ -43,6 +45,37 @@ export function SongList({
   const [menuOpen, setMenuOpen] = useState(false);
   const [selected, setSelected] = useState<Track | null>(null);
 
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const selecting = selectedIds.size > 0;
+
+  const clearSelection = () => {
+    setActionsOpen(false);
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelected = (trackId: string) => {
+    const next = new Set(selectedIds);
+    if (!next.delete(trackId)) {
+      next.add(trackId);
+    }
+    setSelectedIds(next);
+  };
+
+  // Back leaves selection mode before it leaves the screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!selecting) {
+        return;
+      }
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        setSelectedIds(new Set());
+        return true;
+      });
+      return () => subscription.remove();
+    }, [selecting]),
+  );
+
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
@@ -57,6 +90,12 @@ export function SongList({
       )
     : entries;
 
+  // In list order, with a song listed only once even if the queue repeats it.
+  const selectedTracks = [
+    ...new Map(entries.filter(({ track }) => selectedIds.has(track.id)).map(({ track }) => [track.id, track])).values(),
+  ];
+  const allSelected = visible.length > 0 && visible.every(({ track }) => selectedIds.has(track.id));
+
   const chooseSort = (next: SongSort) => {
     const reshuffle = next === 'random' || next === 'advancedShuffle';
     update(listKey, { sort: next, reversed: false, ...(reshuffle ? { seed: seed + 1 } : {}) });
@@ -65,13 +104,31 @@ export function SongList({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.toolbar}>
-        {toolbar}
-        <Pressable onPress={() => setMenuOpen(true)} style={[styles.sortButton, { backgroundColor: colors.card }]}>
-          <Ionicons name="swap-vertical" size={16} color={colors.accent} />
-          <Text style={{ color: colors.text, fontWeight: '700' }}>Sort songs</Text>
-        </Pressable>
-      </View>
+      {selecting ? (
+        <View style={styles.selectionBar}>
+          <Pressable onPress={clearSelection} hitSlop={8} accessibilityLabel="Cancel selection">
+            <Ionicons name="close" size={26} color={colors.text} />
+          </Pressable>
+          <Text style={[styles.selectionCount, { color: colors.text }]}>{selectedIds.size} selected</Text>
+          <Pressable
+            onPress={() => setSelectedIds(allSelected ? new Set() : new Set(visible.map(({ track }) => track.id)))}
+            hitSlop={8}
+            accessibilityLabel="Select all">
+            <Ionicons name={allSelected ? 'checkbox' : 'checkbox-outline'} size={24} color={colors.accent} />
+          </Pressable>
+          <Pressable onPress={() => setActionsOpen(true)} hitSlop={8} accessibilityLabel="Selected song options">
+            <Ionicons name="ellipsis-vertical" size={24} color={colors.text} />
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.toolbar}>
+          {toolbar}
+          <Pressable onPress={() => setMenuOpen(true)} style={[styles.sortButton, { backgroundColor: colors.card }]}>
+            <Ionicons name="swap-vertical" size={16} color={colors.accent} />
+            <Text style={{ color: colors.text, fontWeight: '700' }}>Sort songs</Text>
+          </Pressable>
+        </View>
+      )}
 
       {visible.length === 0 ? (
         <View style={styles.wrap}>
@@ -86,17 +143,22 @@ export function SongList({
           style={styles.wrap}
           keyboardShouldPersistTaps="handled"
           data={visible}
+          extraData={selectedIds}
           keyExtractor={(entry) => `${entry.track.id}-${entry.sourceIndex}`}
           renderItem={({ item, index }) => (
             <TrackRow
               track={item.track}
               index={showIndex ? index : undefined}
+              selected={selecting ? selectedIds.has(item.track.id) : undefined}
+              onLongPress={() => toggleSelected(item.track.id)}
               onPress={() =>
-                onPlay(
-                  entries.map((entry) => entry.track),
-                  entries.indexOf(item),
-                  item,
-                )
+                selecting
+                  ? toggleSelected(item.track.id)
+                  : onPlay(
+                      entries.map((entry) => entry.track),
+                      entries.indexOf(item),
+                      item,
+                    )
               }
               onMore={showActions ? () => setSelected(item.track) : undefined}
             />
@@ -168,6 +230,15 @@ export function SongList({
         </View>
       </Modal>
 
+      {actionsOpen && selectedTracks.length > 0 ? (
+        <SelectionActions
+          tracks={selectedTracks}
+          onRemove={onRemove}
+          onClose={() => setActionsOpen(false)}
+          onDone={clearSelection}
+        />
+      ) : null}
+
       <TrackActions track={selected} onClose={() => setSelected(null)} onRemove={onRemove} />
     </View>
   );
@@ -204,6 +275,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 15,
+  },
+  selectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  selectionCount: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '800',
   },
   backdrop: { flex: 1 },
   dismiss: { flex: 1 },

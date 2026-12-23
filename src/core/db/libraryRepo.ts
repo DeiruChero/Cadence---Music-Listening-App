@@ -266,3 +266,21 @@ export async function setSetting(key: string, value: string): Promise<void> {
     value,
   );
 }
+
+export async function setFavorites(trackIds: string[], favorite: boolean): Promise<void> {
+  await withWriteTransaction(async (db) => {
+    for (const id of trackIds) {
+      await db.runAsync('UPDATE tracks SET favorite = ? WHERE id = ?', favorite ? 1 : 0, id);
+    }
+  });
+}
+
+export async function deleteTracks(trackIds: string[]): Promise<void> {
+  await withWriteTransaction(async (db) => {
+    for (const id of trackIds) {
+      await db.runAsync('DELETE FROM tracks WHERE id = ?', id);
+      await db.runAsync('DELETE FROM playlist_tracks WHERE track_id = ?', id);
+      await db.runAsync('DELETE FROM queue_tracks WHERE track_id = ?', id);
+    }
+  });
+}

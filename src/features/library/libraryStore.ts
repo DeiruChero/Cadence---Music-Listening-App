@@ -11,6 +11,7 @@ import {
   getTracks,
   searchTracks,
   setFavorite,
+  setFavorites,
 } from '@/core/db/libraryRepo';
 import { getPlaylists } from '@/core/db/playlistRepo';
 import { getQueues } from '@/core/db/queueRepo';
@@ -42,6 +43,7 @@ type LibraryState = {
   refresh: () => Promise<void>;
   setSort: (sort: SortKey) => Promise<void>;
   toggleTrackFavorite: (trackId: string) => Promise<void>;
+  setTracksFavorite: (trackIds: string[], favorite: boolean) => Promise<void>;
   search: (query: string) => Promise<Track[]>;
 };
 
@@ -162,6 +164,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }
     set({ favoriteIds });
     await setFavorite(trackId, favorite);
+    await get().refresh();
+  },
+  setTracksFavorite: async (trackIds, favorite) => {
+    await setFavorites(trackIds, favorite);
     await get().refresh();
   },
   search: async (query) => {

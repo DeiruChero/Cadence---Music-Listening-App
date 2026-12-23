@@ -2,18 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 
-import { addTracksToPlaylist, createPlaylist, getPlaylistIdsWithTrack } from '@/core/db/playlistRepo';
+import { addTracksToPlaylist, createPlaylist, getPlaylistIdsWithTracks } from '@/core/db/playlistRepo';
 import { formatCount } from '@/core/format';
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 
 type Props = {
-  track: Track;
+  tracks: Track[];
   onClose: () => void;
 };
 
-export function PlaylistPicker({ track, onClose }: Props) {
+export function PlaylistPicker({ tracks, onClose }: Props) {
   const { colors, onAccent } = useAppTheme();
   const playlists = useLibraryStore((state) => state.playlists);
   const refresh = useLibraryStore((state) => state.refresh);
@@ -21,12 +21,15 @@ export function PlaylistPicker({ track, onClose }: Props) {
   const [containing, setContaining] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
+  const trackIds = tracks.map((track) => track.id);
+  const trackKey = trackIds.join(',');
+
   useEffect(() => {
-    void getPlaylistIdsWithTrack(track.id).then(setContaining);
-  }, [track.id]);
+    void getPlaylistIdsWithTracks(trackKey.split(',')).then(setContaining);
+  }, [trackKey]);
 
   const addTo = async (playlistId: string, playlistName: string) => {
-    await addTracksToPlaylist(playlistId, [track.id]);
+    await addTracksToPlaylist(playlistId, trackIds);
     await refresh();
     if (Platform.OS === 'android') {
       ToastAndroid.show(`Added to ${playlistName}`, ToastAndroid.SHORT);
@@ -51,7 +54,7 @@ export function PlaylistPicker({ track, onClose }: Props) {
         <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
           <Text style={[styles.heading, { color: colors.text }]}>Add to playlist</Text>
           <Text numberOfLines={1} style={{ color: colors.muted }}>
-            {track.title}
+            {tracks.length === 1 ? tracks[0].title : formatCount(tracks.length, 'song')}
           </Text>
           <View style={styles.createRow}>
             <TextInput

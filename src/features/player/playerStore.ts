@@ -9,6 +9,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
 import {
+  applySpeedAndPitch,
   configureAudioSession,
   getPlaylist,
   isPlaylistStopped,
@@ -35,6 +36,10 @@ type PlayerState = {
   repeatMode: RepeatMode;
   sleepAt: number | null;
   sleepSongsLeft: number | null;
+  playbackSpeed: number;
+  playbackPitch: number;
+  setSpeedAndPitch: (speed: number, pitch: number) => boolean;
+  removeTracks: (trackIds: string[]) => void;
   initialize: () => Promise<void>;
   playCollection: (input: {
     tracks: Track[];
@@ -43,6 +48,7 @@ type PlayerState = {
     sourceType: QueueSourceType;
     sourceId?: string | null;
     resumeIfSameSource?: boolean;
+    shuffle?: boolean;
   }) => Promise<void>;
   restoreQueue: (queueId: string) => Promise<void>;
   togglePlay: () => void;
@@ -126,10 +132,54 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   repeatMode: 'off',
   sleepAt: null,
   sleepSongsLeft: null,
+  playbackSpeed: 1,
+  playbackPitch: 1,
+  setSpeedAndPitch: (speed, pitch) => {
+    set({ playbackSpeed: speed, playbackPitch: pitch });
+    void setSetting('playbackTuning', JSON.stringify({ speed, pitch }));
+    return applySpeedAndPitch(getPlaylist(), speed, pitch);
+  },
+  removeTracks: (trackIds) => {
+    const state = get();
+    const removed = new Set(trackIds);
+    if (!state.tracks.some((track) => removed.has(track.id))) {
+      return;
+    }
+    const current = currentTrack(state);
+    const tracks = state.tracks.filter((track) => !removed.has(track.id));
+    const originalTracks = state.originalTracks.filter((track) => !removed.has(track.id));
+    const currentKept = current !== null && !removed.has(current.id);
+    const before = state.tracks.slice(0, state.currentIndex).filter((track) => !removed.has(track.id)).length;
+    const currentIndex = Math.max(0, Math.min(before, tracks.length - 1));
+
+    if (tracks.length === 0) {
+      getPlaylist().clear();
+      getPlaylist().clearLockScreenControls();
+      set({ tracks, originalTracks, currentIndex: 0, isPlaying: false, positionMs: 0, durationMs: 0 });
+      return;
+    }
+
+    set({ tracks, originalTracks, currentIndex, positionMs: currentKept ? state.positionMs : 0 });
+    const engine = loadPlaylist(tracks, currentIndex, state.repeatMode);
+    if (currentKept && state.positionMs > 0) {
+      void engine.seekTo(state.positionMs / 1000);
+    }
+    if (state.isPlaying) {
+      engine.play();
+    }
+    syncLockScreen(tracks[currentIndex], state.isPlaying);
+    schedulePersist(get);
+  },
   initialize: async () => {
     try {
       await configureAudioSession();
+      const tuning = await getSetting('playbackTuning');
+      if (tuning) {
+        const { speed, pitch } = JSON.parse(tuning) as { speed: number; pitch: number };
+        set({ playbackSpeed: speed, playbackPitch: pitch });
+      }
       onPlaylistCreated((playlist) => {
+        applySpeedAndPitch(playlist, get().playbackSpeed, get().playbackPitch);
         playlist.addListener('playlistStatusUpdate', (status) => {
           const error = (status as { error?: { message?: string } }).error;
           if (!error) {
@@ -195,6 +245,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     sourceType,
     sourceId = null,
     resumeIfSameSource = true,
+    shuffle: shuffleOverride,
   }) => {
     if (tracks.length === 0) {
       return;
@@ -211,7 +262,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
     const nextIndex = resumable ? resumable.currentIndex : startIndex;
     const nextPosition = resumable ? resumable.positionMs : 0;
-    const shuffle = resumable ? resumable.shuffle : get().shuffle;
+    const shuffle = shuffleOverride ?? (resumable ? resumable.shuffle : get().shuffle);
     const repeatMode = resumable ? resumable.repeatMode : get().repeatMode;
     const ordered = shuffle ? shuffleArray(tracks, nextIndex) : tracks;
     const playIndex = shuffle ? 0 : nextIndex;

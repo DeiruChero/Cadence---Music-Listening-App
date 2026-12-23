@@ -119,11 +119,13 @@ export async function addTracksToPlaylist(playlistId: string, trackIds: string[]
   });
 }
 
-export async function getPlaylistIdsWithTrack(trackId: string): Promise<string[]> {
+export async function getPlaylistIdsWithTracks(trackIds: string[]): Promise<string[]> {
   const db = await getDatabase();
   const rows = await db.getAllAsync<{ playlist_id: string }>(
-    'SELECT playlist_id FROM playlist_tracks WHERE track_id = ?',
-    trackId,
+    `SELECT playlist_id FROM playlist_tracks WHERE track_id IN (${trackIds.map(() => '?').join(', ')})
+     GROUP BY playlist_id HAVING COUNT(*) = ?`,
+    ...trackIds,
+    trackIds.length,
   );
   return rows.map((row) => row.playlist_id);
 }

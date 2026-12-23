@@ -1,6 +1,8 @@
 package expo.modules.musiclibrary
 
+import android.content.ClipData
 import android.content.ContentUris
+import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
@@ -156,6 +158,28 @@ class MusicLibraryModule : Module() {
     }
 
     tracks
+  }
+
+  @JS
+  fun shareTracks(uris: List<String>) {
+    val parsed = ArrayList(uris.map { Uri.parse(it) })
+    if (parsed.isEmpty()) return
+
+    val send = if (parsed.size == 1) {
+      Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, parsed[0])
+    } else {
+      Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, parsed)
+    }
+    send.type = "audio/*"
+    // The receiving app may only read files that are listed in the clip data.
+    send.clipData = ClipData.newRawUri("", parsed[0]).apply {
+      parsed.drop(1).forEach { addItem(ClipData.Item(it)) }
+    }
+    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    val chooser = Intent.createChooser(send, null)
+    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    androidContext.startActivity(chooser)
   }
 
   private fun resolveFolderPath(cursor: Cursor, relativeCol: Int, dataCol: Int): String {

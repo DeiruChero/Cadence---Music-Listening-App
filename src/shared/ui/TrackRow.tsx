@@ -14,9 +14,12 @@ type Props = {
   index?: number;
   onPress: () => void;
   onMore?: () => void;
+  onLongPress?: () => void;
+  // Set only while choosing several songs.
+  selected?: boolean;
 };
 
-export function TrackRow({ track, index, onPress, onMore }: Props) {
+export function TrackRow({ track, index, onPress, onMore, onLongPress, selected }: Props) {
   const { colors } = useAppTheme();
   const activeId = usePlayerStore((state) => state.tracks[state.currentIndex]?.id);
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
@@ -24,7 +27,12 @@ export function TrackRow({ track, index, onPress, onMore }: Props) {
   const active = activeId === track.id;
 
   return (
-    <Pressable onPress={onPress} style={[styles.row, { borderBottomColor: colors.border }]}>
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={300}
+      accessibilityState={{ selected }}
+      style={[styles.row, { borderBottomColor: colors.border }, selected && { backgroundColor: colors.accentSoft }]}>
       {typeof index === 'number' ? (
         <Text style={[styles.index, { color: active ? colors.accent : colors.muted }]}>{index + 1}</Text>
       ) : (
@@ -39,14 +47,20 @@ export function TrackRow({ track, index, onPress, onMore }: Props) {
         </Text>
       </View>
       <Text style={[styles.duration, { color: colors.muted }]}>{formatDuration(track.durationMs)}</Text>
-      <Pressable onPress={() => void toggleFavorite(track.id)} hitSlop={8} style={styles.iconBtn}>
-        <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={18} color={favorite ? colors.accent : colors.muted} />
-      </Pressable>
-      {onMore ? (
-        <Pressable onPress={onMore} hitSlop={8} style={styles.iconBtn}>
-          <Ionicons name="ellipsis-vertical" size={18} color={colors.muted} />
-        </Pressable>
-      ) : null}
+      {selected === undefined ? (
+        <>
+          <Pressable onPress={() => void toggleFavorite(track.id)} hitSlop={8} style={styles.iconBtn}>
+            <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={18} color={favorite ? colors.accent : colors.muted} />
+          </Pressable>
+          {onMore ? (
+            <Pressable onPress={onMore} hitSlop={8} style={styles.iconBtn}>
+              <Ionicons name="ellipsis-vertical" size={18} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </>
+      ) : (
+        <Ionicons name={selected ? 'checkbox' : 'square-outline'} size={22} color={colors.accent} />
+      )}
     </Pressable>
   );
 }

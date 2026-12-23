@@ -52,7 +52,16 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "android:build": "expo run:android",
-    "postinstall": "node ./scripts/ensure-android-gradle-repos.js"
+    "postinstall": "node ./scripts/ensure-android-gradle-repos.js && node ./scripts/patch-expo-audio.js"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-audio"
+        ]
+      }
+    }
+  }
 }

@@ -148,3 +148,14 @@ export function syncLockScreen(track: Track | null, playing: boolean): void {
     // Playback should continue even if lock-screen metadata cannot be applied.
   });
 }
+
+// Returns false when the installed build cannot change pitch yet.
+export function applySpeedAndPitch(engine: AudioPlaylist, speed: number, pitch: number): boolean {
+  const native = engine as unknown as { playbackRate: number; setPlaybackPitch?: (value: number) => void };
+  native.playbackRate = speed;
+  if (!native.setPlaybackPitch) {
+    return false;
+  }
+  native.setPlaybackPitch(pitch);
+  return true;
+}
