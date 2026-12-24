@@ -81,6 +81,7 @@ export default function RootLayout() {
           headerTintColor: colors.text,
           headerTitleStyle: { color: colors.text },
           contentStyle: { backgroundColor: colors.bg },
+          animation: 'slide_from_right',
         }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="search" options={{ title: t('search') }} />

@@ -15,6 +15,7 @@ export default function SettingsLayout() {
         headerTintColor: colors.text,
         headerTitleStyle: { color: colors.text },
         contentStyle: { backgroundColor: colors.bg },
+        animation: 'slide_from_right',
       }}>
       <Stack.Screen name="index" options={{ title: t('settings') }} />
       <Stack.Screen name="language" options={{ title: t('language') }} />
@@ -27,6 +28,12 @@ export default function SettingsLayout() {
       <Stack.Screen name="tab/[id]" options={{ title: t('individualTabSettings') }} />
       <Stack.Screen name="options" options={{ title: t('optionsAndMenus') }} />
       <Stack.Screen name="menus" options={{ title: t('optionsAndMenus') }} />
+      <Stack.Screen name="audio" options={{ title: t('audio') }} />
+      <Stack.Screen name="audio-focus" options={{ title: t('audioFocus') }} />
+      <Stack.Screen name="speed-pitch" options={{ title: t('playSpeedAndPitch') }} />
+      <Stack.Screen name="fade-in" options={{ title: t('fadeIn') }} />
+      <Stack.Screen name="fade-out" options={{ title: t('fadeOut') }} />
+      <Stack.Screen name="volume" options={{ title: t('volume') }} />
     </Stack>
   );
 }

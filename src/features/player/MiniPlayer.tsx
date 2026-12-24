@@ -32,7 +32,7 @@ export function MiniPlayer({ onOpen }: Props) {
         <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: colors.accent }]} />
       </View>
       <View style={styles.row}>
-        <Artwork uri={track.artworkUri} size={46} radius={8} />
+        <Artwork uri={track.artworkUri} trackId={track.id} size={46} radius={8} />
         <View style={styles.meta}>
           <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
             {track.title}

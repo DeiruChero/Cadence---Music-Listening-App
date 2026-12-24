@@ -2,8 +2,11 @@ package expo.modules.musiclibrary
 
 import android.content.ClipData
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.media.AudioManager
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -36,6 +39,14 @@ data class AudioTrackRecord(
   val composer: String,
   val dateModified: Double,
   val dateAdded: Double
+)
+
+@Record
+data class PlaybackEnvironmentRecord(
+  val volume: Int,
+  val maxVolume: Int,
+  val muted: Boolean,
+  val inCall: Boolean
 )
 
 @ExpoModule("MusicLibrary")
@@ -161,6 +172,54 @@ class MusicLibraryModule : Module() {
   }
 
   @JS
+  suspend fun getTrackArtwork(trackId: String): String? = withContext(Dispatchers.IO) {
+    val id = trackId.toLongOrNull() ?: return@withContext null
+    val cache = File(androidContext.cacheDir, "track-art-$id.jpg")
+    if (cache.exists() && cache.length() > 0L) {
+      return@withContext Uri.fromFile(cache).toString()
+    }
+
+    val collection: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    } else {
+      MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    }
+    val trackUri = ContentUris.withAppendedId(collection, id)
+    val embedded = readEmbeddedArtwork(trackUri)
+    if (embedded != null && embedded.isNotEmpty()) {
+      cache.writeBytes(embedded)
+      return@withContext Uri.fromFile(cache).toString()
+    }
+
+    // Fall back to the album art file recorded by MediaStore. The albumart content
+    // provider is skipped because it often returns another album's cover.
+    val albumFile = albumArtFile(trackUri)
+    if (albumFile != null) {
+      albumFile.copyTo(cache, overwrite = true)
+      return@withContext Uri.fromFile(cache).toString()
+    }
+
+    null
+  }
+
+  @JS
+  fun getPlaybackEnvironment(): PlaybackEnvironmentRecord {
+    val audio = androidContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+    val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+    val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      audio.isStreamMute(AudioManager.STREAM_MUSIC) || volume == 0
+    } else {
+      volume == 0
+    }
+    val mode = audio.mode
+    val inCall = mode == AudioManager.MODE_IN_CALL ||
+      mode == AudioManager.MODE_IN_COMMUNICATION ||
+      mode == AudioManager.MODE_RINGTONE
+    return PlaybackEnvironmentRecord(volume, maxVolume, muted, inCall)
+  }
+
+  @JS
   fun shareTracks(uris: List<String>) {
     val parsed = ArrayList(uris.map { Uri.parse(it) })
     if (parsed.isEmpty()) return
@@ -180,6 +239,49 @@ class MusicLibraryModule : Module() {
     val chooser = Intent.createChooser(send, null)
     chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     androidContext.startActivity(chooser)
+  }
+
+  private fun readEmbeddedArtwork(trackUri: Uri): ByteArray? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+      retriever.setDataSource(androidContext, trackUri)
+      retriever.embeddedPicture
+    } catch (_: Exception) {
+      null
+    } finally {
+      retriever.release()
+    }
+  }
+
+  private fun albumArtFile(trackUri: Uri): File? {
+    val albumId = androidContext.contentResolver.query(
+      trackUri,
+      arrayOf(MediaStore.Audio.Media.ALBUM_ID),
+      null,
+      null,
+      null
+    )?.use { cursor ->
+      if (cursor.moveToFirst()) cursor.getLong(0) else 0L
+    } ?: 0L
+    if (albumId <= 0L) {
+      return null
+    }
+
+    val albumUri = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId)
+    val path = androidContext.contentResolver.query(
+      albumUri,
+      arrayOf(MediaStore.Audio.Albums.ALBUM_ART),
+      null,
+      null,
+      null
+    )?.use { cursor ->
+      if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+    if (path.isNullOrBlank()) {
+      return null
+    }
+    val file = File(path)
+    return if (file.exists() && file.length() > 0L) file else null
   }
 
   private fun resolveFolderPath(cursor: Cursor, relativeCol: Int, dataCol: Int): String {

@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TAB_ICONS } from '@/core/tabs';
@@ -36,18 +39,64 @@ export default function HomeScreen() {
   const tabOrder = useSettingsStore((state) => state.tabOrder);
   const tabPosition = useSettingsStore((state) => state.tabPosition);
   const [section, setSection] = useState<TabId>('songs');
+  const [tabHint, setTabHint] = useState<TabId | null>(null);
   const history = useRef<TabId[]>([]);
   const lastBackPress = useRef(0);
+  const slide = useSharedValue(0);
+  const fade = useSharedValue(1);
 
   const openTab = useCallback(
-    (next: TabId) => {
+    (next: TabId, direction = 0) => {
       if (next !== section) {
         history.current = [...history.current.slice(-30), section];
+        slide.set(direction === 0 ? 28 : direction * 36);
+        fade.set(0.35);
+        slide.set(withTiming(0, { duration: 220 }));
+        fade.set(withTiming(1, { duration: 220 }));
         setSection(next);
+        void Haptics.selectionAsync();
       }
     },
-    [section],
+    [fade, section, slide],
   );
+
+  const moveBy = useCallback(
+    (step: number) => {
+      const index = tabOrder.indexOf(section);
+      const next = tabOrder[index + step];
+      if (next) {
+        openTab(next, step);
+      }
+    },
+    [openTab, section, tabOrder],
+  );
+
+  const swipe = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: [-28, 28],
+    failOffsetY: [-18, 18],
+    onDeactivate: (event) => {
+      if (event.translationX <= -56 || event.velocityX <= -700) {
+        moveBy(1);
+      } else if (event.translationX >= 56 || event.velocityX >= 700) {
+        moveBy(-1);
+      }
+    },
+  });
+
+  const paneStyle = useAnimatedStyle(() => ({
+    flex: 1,
+    opacity: fade.get(),
+    transform: [{ translateX: slide.get() }],
+  }));
+
+  useEffect(() => {
+    if (!tabHint) {
+      return;
+    }
+    const timer = setTimeout(() => setTabHint(null), 1400);
+    return () => clearTimeout(timer);
+  }, [tabHint]);
 
   // Back walks through visited tabs, then asks for a second press before leaving.
   useFocusEffect(
@@ -92,16 +141,27 @@ export default function HomeScreen() {
 
   const tabs = (
     <View style={styles.tabs}>
-      {tabOrder.map((id) => {
-        const active = id === section;
-        return (
-          <Pressable key={id} onPress={() => openTab(id)} accessibilityLabel={t(id)} style={styles.tabSlot}>
-            <View style={[styles.tab, { backgroundColor: active ? colors.accent : colors.card }]}>
-              <Ionicons name={TAB_ICONS[id]} size={20} color={active ? onAccent : colors.text} />
-            </View>
-          </Pressable>
-        );
-      })}
+      {tabHint ? (
+        <View style={[styles.hint, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{t(tabHint)}</Text>
+        </View>
+      ) : null}
+      {tabOrder.map((id) => (
+        <TabButton
+          key={id}
+          id={id}
+          active={id === section}
+          label={t(id)}
+          accent={colors.accent}
+          card={colors.card}
+          iconColor={id === section ? onAccent : colors.text}
+          onPress={() => openTab(id, tabOrder.indexOf(id) > tabOrder.indexOf(section) ? 1 : -1)}
+          onLongPress={() => {
+            setTabHint(id);
+            void Haptics.selectionAsync();
+          }}
+        />
+      ))}
     </View>
   );
 
@@ -147,11 +207,51 @@ export default function HomeScreen() {
 
         {tabPosition === 'top' ? tabs : null}
         {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-        <View style={styles.body}>{content}</View>
+        <GestureDetector gesture={swipe}>
+          <Animated.View style={[styles.body, paneStyle]}>{content}</Animated.View>
+        </GestureDetector>
         {section !== 'nowPlaying' ? <MiniPlayer onOpen={() => openTab('nowPlaying')} /> : null}
         {tabPosition === 'bottom' ? tabs : null}
       </KeyboardArea>
     </SafeAreaView>
+  );
+}
+
+function TabButton({
+  id,
+  active,
+  label,
+  accent,
+  card,
+  iconColor,
+  onPress,
+  onLongPress,
+}: {
+  id: TabId;
+  active: boolean;
+  label: string;
+  accent: string;
+  card: string;
+  iconColor: string;
+  onPress: () => void;
+  onLongPress: () => void;
+}) {
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={280}
+      onPressIn={() => scale.set(withTiming(0.9, { duration: 80 }))}
+      onPressOut={() => scale.set(withSpring(1, { damping: 12, stiffness: 220 }))}
+      accessibilityLabel={label}
+      style={styles.tabSlot}>
+      <Animated.View style={[styles.tab, { backgroundColor: active ? accent : card }, animatedStyle]}>
+        <Ionicons name={TAB_ICONS[id]} size={20} color={iconColor} />
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -173,6 +273,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 6,
     paddingVertical: 8,
+  },
+  hint: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: -28,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    zIndex: 2,
   },
   tabSlot: {
     flex: 1,

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { DEFAULT_TAB_ORDER, normalizeTabOrder } from '@/core/tabs';
+import { DEFAULT_TAB_ORDER, TAB_ORDER_REVISION, normalizeTabOrder, swapNowPlayingAndQueues } from '@/core/tabs';
 import { getSetting, setSetting } from '@/core/db/libraryRepo';
 import type {
   AccentColorId,
@@ -17,9 +17,18 @@ const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
   tabPosition: 'bottom',
   tabOrder: DEFAULT_TAB_ORDER,
+  tabOrderRevision: TAB_ORDER_REVISION,
   minDurationMs: 15000,
   resumeOnLaunch: true,
   folderView: 'hierarchical',
+  resumeAfterCall: true,
+  audioFocusLevel: 3,
+  gaplessPlayback: true,
+  fadeInMs: 0,
+  fadeOutMs: 0,
+  blockPlaybackAtZeroVolume: false,
+  pauseWhenMuted: true,
+  resumeWhenUnmuted: true,
 };
 
 type SettingsState = AppSettings & {
@@ -32,17 +41,39 @@ type SettingsState = AppSettings & {
   setTabOrder: (tabOrder: TabId[]) => Promise<void>;
   setFolderView: (folderView: AppSettings['folderView']) => Promise<void>;
   setResumeOnLaunch: (resumeOnLaunch: boolean) => Promise<void>;
+  setResumeAfterCall: (resumeAfterCall: boolean) => Promise<void>;
+  setAudioFocusLevel: (audioFocusLevel: number) => Promise<void>;
+  setGaplessPlayback: (gaplessPlayback: boolean) => Promise<void>;
+  setFadeInMs: (fadeInMs: number) => Promise<void>;
+  setFadeOutMs: (fadeOutMs: number) => Promise<void>;
+  setBlockPlaybackAtZeroVolume: (blockPlaybackAtZeroVolume: boolean) => Promise<void>;
+  setPauseWhenMuted: (pauseWhenMuted: boolean) => Promise<void>;
+  setResumeWhenUnmuted: (resumeWhenUnmuted: boolean) => Promise<void>;
 };
 
 async function persist(settings: AppSettings) {
   await setSetting('app', JSON.stringify(settings));
 }
 
+function clampLevel(value: number | undefined): number {
+  if (!value || Number.isNaN(value)) {
+    return 3;
+  }
+  return Math.min(5, Math.max(1, Math.round(value)));
+}
+
 function mergeSettings(parsed: Partial<AppSettings> | null): AppSettings {
+  const savedOrder = normalizeTabOrder(parsed?.tabOrder);
+  const queuesFirst = savedOrder.indexOf('queues') < savedOrder.indexOf('nowPlaying');
+  const needsSwap = (parsed?.tabOrderRevision ?? 0) < TAB_ORDER_REVISION && queuesFirst;
   return {
     ...DEFAULT_SETTINGS,
     ...parsed,
-    tabOrder: normalizeTabOrder(parsed?.tabOrder),
+    tabOrder: needsSwap ? swapNowPlayingAndQueues(savedOrder) : savedOrder,
+    tabOrderRevision: TAB_ORDER_REVISION,
+    audioFocusLevel: clampLevel(parsed?.audioFocusLevel),
+    fadeInMs: Math.max(0, parsed?.fadeInMs ?? 0),
+    fadeOutMs: Math.max(0, parsed?.fadeOutMs ?? 0),
   };
 }
 
@@ -55,7 +86,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       if (raw) {
         try {
           const parsed = JSON.parse(raw) as Partial<AppSettings>;
-          set({ ...mergeSettings(parsed), hydrated: true });
+          const merged = mergeSettings(parsed);
+          set({ ...merged, hydrated: true });
+          if ((parsed.tabOrderRevision ?? 0) < TAB_ORDER_REVISION) {
+            await persist(merged);
+          }
           return;
         } catch {
           // Keep defaults if stored settings are invalid.
@@ -102,6 +137,47 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ resumeOnLaunch });
     await persist(next);
   },
+  setResumeAfterCall: async (resumeAfterCall) => {
+    const next = { ...pickSettings(get()), resumeAfterCall };
+    set({ resumeAfterCall });
+    await persist(next);
+  },
+  setAudioFocusLevel: async (audioFocusLevel) => {
+    const level = clampLevel(audioFocusLevel);
+    const next = { ...pickSettings(get()), audioFocusLevel: level };
+    set({ audioFocusLevel: level });
+    await persist(next);
+  },
+  setGaplessPlayback: async (gaplessPlayback) => {
+    const next = { ...pickSettings(get()), gaplessPlayback };
+    set({ gaplessPlayback });
+    await persist(next);
+  },
+  setFadeInMs: async (fadeInMs) => {
+    const next = { ...pickSettings(get()), fadeInMs };
+    set({ fadeInMs });
+    await persist(next);
+  },
+  setFadeOutMs: async (fadeOutMs) => {
+    const next = { ...pickSettings(get()), fadeOutMs };
+    set({ fadeOutMs });
+    await persist(next);
+  },
+  setBlockPlaybackAtZeroVolume: async (blockPlaybackAtZeroVolume) => {
+    const next = { ...pickSettings(get()), blockPlaybackAtZeroVolume };
+    set({ blockPlaybackAtZeroVolume });
+    await persist(next);
+  },
+  setPauseWhenMuted: async (pauseWhenMuted) => {
+    const next = { ...pickSettings(get()), pauseWhenMuted };
+    set({ pauseWhenMuted });
+    await persist(next);
+  },
+  setResumeWhenUnmuted: async (resumeWhenUnmuted) => {
+    const next = { ...pickSettings(get()), resumeWhenUnmuted };
+    set({ resumeWhenUnmuted });
+    await persist(next);
+  },
 }));
 
 function pickSettings(state: SettingsState): AppSettings {
@@ -111,8 +187,17 @@ function pickSettings(state: SettingsState): AppSettings {
     language: state.language,
     tabPosition: state.tabPosition,
     tabOrder: state.tabOrder,
+    tabOrderRevision: state.tabOrderRevision,
     minDurationMs: state.minDurationMs,
     resumeOnLaunch: state.resumeOnLaunch,
     folderView: state.folderView,
+    resumeAfterCall: state.resumeAfterCall,
+    audioFocusLevel: state.audioFocusLevel,
+    gaplessPlayback: state.gaplessPlayback,
+    fadeInMs: state.fadeInMs,
+    fadeOutMs: state.fadeOutMs,
+    blockPlaybackAtZeroVolume: state.blockPlaybackAtZeroVolume,
+    pauseWhenMuted: state.pauseWhenMuted,
+    resumeWhenUnmuted: state.resumeWhenUnmuted,
   };
 }

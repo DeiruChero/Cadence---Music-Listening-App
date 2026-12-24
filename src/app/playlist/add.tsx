@@ -98,7 +98,7 @@ export default function AddSongsScreen() {
                   disabled={added}
                   onPress={() => toggle(item.id)}
                   style={[styles.row, { opacity: added ? 0.5 : 1 }]}>
-                  <Artwork uri={item.artworkUri} size={44} />
+                  <Artwork uri={item.artworkUri} trackId={item.id} size={44} />
                   <View style={styles.meta}>
                     <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                       {item.title}

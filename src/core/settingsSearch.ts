@@ -1,0 +1,54 @@
+export type SettingsHit = {
+  title: string;
+  path: string;
+  href:
+    | '/settings/language'
+    | '/settings/interface'
+    | '/settings/theme'
+    | '/settings/accent'
+    | '/settings/tab-position'
+    | '/settings/arrange-tabs'
+    | '/settings/tabs'
+    | '/settings/options'
+    | '/settings/audio'
+    | '/settings/audio-focus'
+    | '/settings/speed-pitch'
+    | '/settings/fade-in'
+    | '/settings/fade-out'
+    | '/settings/volume';
+  keywords: string[];
+};
+
+export const SETTINGS_INDEX: SettingsHit[] = [
+  { title: 'Language', path: 'Settings', href: '/settings/language', keywords: ['language', 'english', 'hindi'] },
+  { title: 'Interface', path: 'Settings', href: '/settings/interface', keywords: ['interface'] },
+  { title: 'Theme', path: 'Settings › Interface', href: '/settings/theme', keywords: ['theme', 'dark', 'light', 'amoled'] },
+  { title: 'Accent color', path: 'Settings › Interface › Theme', href: '/settings/accent', keywords: ['accent', 'color'] },
+  { title: 'Tab position', path: 'Settings › Interface', href: '/settings/tab-position', keywords: ['tab', 'bottom', 'top'] },
+  { title: 'Arrange tabs', path: 'Settings › Interface', href: '/settings/arrange-tabs', keywords: ['arrange', 'tabs'] },
+  { title: "Individual tab's settings", path: 'Settings › Interface', href: '/settings/tabs', keywords: ['individual', 'tab'] },
+  { title: 'Options and menus', path: 'Settings › Interface', href: '/settings/options', keywords: ['options', 'menus'] },
+  { title: 'Audio', path: 'Settings', href: '/settings/audio', keywords: ['audio'] },
+  { title: 'Play speed and Pitch', path: 'Settings › Audio', href: '/settings/speed-pitch', keywords: ['speed', 'pitch'] },
+  { title: 'Audio focus', path: 'Settings › Audio', href: '/settings/audio-focus', keywords: ['focus', 'call'] },
+  { title: 'Play music during phone calls', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['call', 'phone'] },
+  { title: 'Resume after call ends', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['resume', 'call'] },
+  { title: 'Audio level', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['level', 'call'] },
+  { title: 'Gapless playback', path: 'Settings › Audio', href: '/settings/audio', keywords: ['gapless'] },
+  { title: 'Fade-in volume when play', path: 'Settings › Audio', href: '/settings/fade-in', keywords: ['fade', 'in'] },
+  { title: 'Fade-out volume when play', path: 'Settings › Audio', href: '/settings/fade-out', keywords: ['fade', 'out'] },
+  { title: 'Volume', path: 'Settings › Audio', href: '/settings/volume', keywords: ['volume', 'mute'] },
+  { title: 'Do not allow playback if audio volume is 0', path: 'Settings › Audio › Volume', href: '/settings/volume', keywords: ['volume', 'zero'] },
+  { title: 'Pause when audio is muted', path: 'Settings › Audio › Volume', href: '/settings/volume', keywords: ['mute', 'pause'] },
+  { title: 'Resume when audio is un-muted', path: 'Settings › Audio › Volume', href: '/settings/volume', keywords: ['unmute', 'resume'] },
+];
+
+export function searchSettings(query: string): SettingsHit[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return [];
+  }
+  return SETTINGS_INDEX.filter((item) =>
+    [item.title, item.path, ...item.keywords].some((value) => value.toLowerCase().includes(needle)),
+  );
+}

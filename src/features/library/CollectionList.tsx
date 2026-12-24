@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { formatCount } from '@/core/format';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { Artwork } from '@/shared/ui/Artwork';
+import { PressableScale } from '@/shared/ui/PressableScale';
 
 export type CollectionItem = {
   id: string;
@@ -26,7 +27,7 @@ export function CollectionList({ data, onPress }: Props) {
       data={data}
       keyExtractor={(item, index) => `${item.id}::${index}`}
       renderItem={({ item }) => (
-        <Pressable onPress={() => onPress(item)} style={[styles.row, { borderBottomColor: colors.border }]}>
+        <PressableScale onPress={() => onPress(item)} style={[styles.row, { borderBottomColor: colors.border }]}>
           {item.artworkUri !== undefined ? (
             <Artwork uri={item.artworkUri} size={52} />
           ) : (
@@ -43,7 +44,7 @@ export function CollectionList({ data, onPress }: Props) {
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </Pressable>
+        </PressableScale>
       )}
     />
   );

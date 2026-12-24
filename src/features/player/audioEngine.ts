@@ -5,9 +5,20 @@ import {
   type AudioPlaylist,
   type AudioPlaylistLoopMode,
 } from 'expo-audio';
+import { requireNativeModule } from 'expo';
 import { File, Paths } from 'expo-file-system';
 
 import type { RepeatMode, Track } from '@/core/types';
+import { loadTrackArtwork } from '@/features/library/artwork';
+import { useSettingsStore } from '@/features/settings/settingsStore';
+
+type AudioNative = {
+  setIgnoreTransientAudioFocusLoss?: (ignore: boolean) => void;
+};
+
+type GaplessPlaylist = AudioPlaylist & {
+  setGaplessPlayback?: (enabled: boolean) => void;
+};
 
 let playlist: AudioPlaylist | null = null;
 const artworkCache = new Map<string, string>();
@@ -57,6 +68,17 @@ export async function configureAudioSession(): Promise<void> {
     shouldPlayInBackground: true,
     interruptionMode: 'doNotMix',
   });
+  // Phone calls take transient focus. Cadence keeps playing through them.
+  try {
+    requireNativeModule<AudioNative>('ExpoAudio').setIgnoreTransientAudioFocusLoss?.(true);
+  } catch {
+    // Older builds pause on focus loss until the app is rebuilt.
+  }
+}
+
+export function applyGaplessPlayback(engine: AudioPlaylist = getPlaylist()): void {
+  const enabled = useSettingsStore.getState().gaplessPlayback;
+  (engine as GaplessPlaylist).setGaplessPlayback?.(enabled);
 }
 
 export function repeatToLoop(repeatMode: RepeatMode): AudioPlaylistLoopMode {
@@ -73,10 +95,27 @@ export function loadPlaylist(tracks: Track[], startIndex: number, repeatMode: Re
     engine.add({ uri: track.uri, name: track.title });
   }
   engine.loop = repeatToLoop(repeatMode);
+  applyGaplessPlayback(engine);
   if (tracks.length > 0) {
     engine.skipTo(Math.min(Math.max(startIndex, 0), tracks.length - 1));
   }
   return engine;
+}
+
+export function setEngineVolume(volume: number): void {
+  getPlaylist().volume = Math.min(Math.max(volume, 0), 1);
+}
+
+export async function fadeEngineVolume(from: number, to: number, durationMs: number): Promise<void> {
+  if (durationMs <= 0) {
+    setEngineVolume(to);
+    return;
+  }
+  const steps = Math.max(1, Math.round(durationMs / 40));
+  for (let step = 1; step <= steps; step += 1) {
+    setEngineVolume(from + ((to - from) * step) / steps);
+    await new Promise((resolve) => setTimeout(resolve, durationMs / steps));
+  }
 }
 
 function isLockScreenArtworkUrl(uri: string): boolean {
@@ -128,7 +167,8 @@ async function applyLockScreen(track: Track | null, playing: boolean): Promise<v
     return;
   }
 
-  const artworkUrl = await resolveLockScreenArtwork(track.artworkUri);
+  const artworkUri = await loadTrackArtwork(track.id, track.artworkUri);
+  const artworkUrl = await resolveLockScreenArtwork(artworkUri);
   const metadata = lockScreenMetadata(track, artworkUrl);
 
   engine.setActiveForLockScreen(true, metadata, {

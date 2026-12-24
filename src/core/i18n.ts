@@ -63,6 +63,22 @@ const en = {
   localSongs: 'local songs',
   moveUp: 'Up',
   moveDown: 'Down',
+  audio: 'Audio',
+  audioFocus: 'Audio focus',
+  playSpeedAndPitch: 'Play speed and Pitch',
+  playDuringCalls: 'Play music during phone calls',
+  resumeAfterCall: 'Resume after call ends',
+  audioLevel: 'Audio level',
+  gaplessPlayback: 'Gapless playback',
+  fadeIn: 'Fade-in volume when play',
+  fadeOut: 'Fade-out volume when play',
+  volume: 'Volume',
+  blockZeroVolume: 'Do not allow playback if audio volume is 0',
+  pauseWhenMuted: 'Pause when audio is muted',
+  resumeWhenUnmuted: 'Resume when audio is un-muted',
+  on: 'On',
+  searchSettings: 'Search settings',
+  alwaysOn: 'Always on',
 } as const;
 
 export type TranslationKey = keyof typeof en;

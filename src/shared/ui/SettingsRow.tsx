@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+
+import { PressableScale } from './PressableScale';
 
 type Props = {
   title: string;
@@ -14,14 +16,14 @@ export function SettingsRow({ title, subtitle, selected, onPress }: Props) {
   const { colors } = useAppTheme();
 
   return (
-    <Pressable onPress={onPress} style={[styles.row, { borderBottomColor: colors.border }]}>
+    <PressableScale onPress={onPress} style={[styles.row, { borderBottomColor: colors.border }]}>
       <View style={styles.meta}>
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
         {subtitle ? <Text style={{ color: colors.muted }}>{subtitle}</Text> : null}
       </View>
       {selected ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -9,6 +9,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
 import {
+  applyGaplessPlayback,
   applySpeedAndPitch,
   configureAudioSession,
   getPlaylist,
@@ -19,6 +20,7 @@ import {
   resetPlaylist,
   syncLockScreen,
 } from './audioEngine';
+import { beginPlayback, pausePlayback, playbackBlockedByVolume, startPlaybackMonitor } from './playbackPolicy';
 
 type PlayerState = {
   ready: boolean;
@@ -180,6 +182,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       }
       onPlaylistCreated((playlist) => {
         applySpeedAndPitch(playlist, get().playbackSpeed, get().playbackPitch);
+        applyGaplessPlayback(playlist);
         playlist.addListener('playlistStatusUpdate', (status) => {
           const error = (status as { error?: { message?: string } }).error;
           if (!error) {
@@ -226,6 +229,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       setInterval(() => {
         get().syncFromEngine();
       }, 500);
+      startPlaybackMonitor({
+        isPlaying: () => get().isPlaying,
+        pause: () => {
+          if (get().isPlaying) {
+            get().togglePlay();
+          }
+        },
+        resume: () => {
+          if (!get().isPlaying) {
+            get().togglePlay();
+          }
+        },
+      });
+      useSettingsStore.subscribe((state, previous) => {
+        if (state.gaplessPlayback !== previous.gaplessPlayback) {
+          applyGaplessPlayback();
+        }
+      });
 
       const resume = useSettingsStore.getState().resumeOnLaunch;
       const activeQueueId = await getSetting('activeQueueId');
@@ -247,7 +268,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     resumeIfSameSource = true,
     shuffle: shuffleOverride,
   }) => {
-    if (tracks.length === 0) {
+    if (tracks.length === 0 || playbackBlockedByVolume()) {
       return;
     }
 
@@ -288,7 +309,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (nextPosition > 0) {
       await engine.seekTo(nextPosition / 1000);
     }
-    engine.play();
+    void beginPlayback();
 
     const track = ordered[playIndex] ?? null;
     lastCountedTrackId = track?.id ?? null;
@@ -356,9 +377,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       return;
     }
     if (engine.playing) {
-      engine.pause();
+      void pausePlayback();
       set({ isPlaying: false });
     } else {
+      if (playbackBlockedByVolume()) {
+        return;
+      }
       errorStreak = 0;
       if (isPlaylistStopped(engine)) {
         engine = rebuildPlaylist(state.tracks, state.currentIndex, state.repeatMode, state.positionMs);
@@ -366,7 +390,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         // The queue has finished; play() alone would do nothing.
         engine.skipTo(engine.currentIndex >= engine.trackCount - 1 ? 0 : engine.currentIndex);
       }
-      engine.play();
+      void beginPlayback();
       set({ isPlaying: true });
     }
     syncLockScreen(currentTrack(get()), engine.playing);

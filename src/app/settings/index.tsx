@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LANGUAGES } from '@/core/i18n';
+import { searchSettings } from '@/core/settingsSearch';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
@@ -13,13 +15,38 @@ export default function SettingsScreen() {
   const { t } = useI18n();
   const language = useSettingsStore((state) => state.language);
   const languageLabel = LANGUAGES.find((item) => item.id === language)?.label ?? 'English';
+  const [query, setQuery] = useState('');
+  const hits = useMemo(() => searchSettings(query), [query]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
-      <ScrollView>
-        <SettingsRow title={t('language')} subtitle={languageLabel} onPress={() => router.push('/settings/language')} />
-        <SettingsRow title={t('interface')} onPress={() => router.push('/settings/interface')} />
+      <View style={styles.search}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('searchSettings')}
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
+        />
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled">
+        {query.trim() ? (
+          hits.map((hit) => (
+            <SettingsRow key={`${hit.href}-${hit.title}`} title={hit.title} subtitle={hit.path} onPress={() => router.push(hit.href)} />
+          ))
+        ) : (
+          <>
+            <SettingsRow title={t('language')} subtitle={languageLabel} onPress={() => router.push('/settings/language')} />
+            <SettingsRow title={t('interface')} onPress={() => router.push('/settings/interface')} />
+            <SettingsRow title={t('audio')} onPress={() => router.push('/settings/audio')} />
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  search: { paddingHorizontal: 16, paddingVertical: 10 },
+  input: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 },
+});

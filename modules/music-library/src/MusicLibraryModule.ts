@@ -4,6 +4,13 @@ import type { NativeAudioTrack } from './MusicLibrary.types';
 
 declare class MusicLibraryModule extends NativeModule {
   getAudioTracks(): Promise<NativeAudioTrack[]>;
+  getTrackArtwork?(trackId: string): Promise<string | null>;
+  getPlaybackEnvironment?(): {
+    volume: number;
+    maxVolume: number;
+    muted: boolean;
+    inCall: boolean;
+  };
   shareTracks?(uris: string[]): void;
 }
 

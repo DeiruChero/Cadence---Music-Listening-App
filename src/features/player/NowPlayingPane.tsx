@@ -37,7 +37,7 @@ export function NowPlayingPane() {
       <View
         style={styles.artArea}
         onLayout={({ nativeEvent: { layout } }) => setArtSize(Math.floor(Math.min(layout.width, layout.height, 360)))}>
-        {artSize > 40 ? <Artwork uri={track.artworkUri} size={artSize} radius={24} /> : null}
+        {artSize > 40 ? <Artwork uri={track.artworkUri} trackId={track.id} size={artSize} radius={24} /> : null}
       </View>
       <View style={styles.meta}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>{track.title}</Text>

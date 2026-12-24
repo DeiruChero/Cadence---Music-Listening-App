@@ -139,7 +139,16 @@ export type AppSettings = {
   language: LanguageId;
   tabPosition: TabPosition;
   tabOrder: TabId[];
+  tabOrderRevision: number;
   minDurationMs: number;
   resumeOnLaunch: boolean;
   folderView: 'hierarchical' | 'linear';
+  resumeAfterCall: boolean;
+  audioFocusLevel: number;
+  gaplessPlayback: boolean;
+  fadeInMs: number;
+  fadeOutMs: number;
+  blockPlaybackAtZeroVolume: boolean;
+  pauseWhenMuted: boolean;
+  resumeWhenUnmuted: boolean;
 };

@@ -182,17 +182,32 @@ export function PlaylistsPane() {
 }
 
 export function QueuesPane() {
-  const { colors } = useAppTheme();
+  const { colors, onAccent } = useAppTheme();
   const queues = useLibraryStore((state) => state.queues);
+  const libraryTracks = useLibraryStore((state) => state.tracks);
   const tracks = usePlayerStore((state) => state.tracks);
   const skipTo = usePlayerStore((state) => state.skipTo);
   const restoreQueue = usePlayerStore((state) => state.restoreQueue);
+  const playCollection = usePlayerStore((state) => state.playCollection);
   const refresh = useLibraryStore((state) => state.refresh);
   const [tab, setTab] = useState<'current' | 'saved'>('current');
 
   return (
     <View style={styles.flex}>
       <View style={styles.sortRow}>
+        <Pressable
+          onPress={() =>
+            void playCollection({
+              tracks: libraryTracks,
+              startIndex: 0,
+              name: 'All songs',
+              sourceType: 'songs',
+              resumeIfSameSource: false,
+            })
+          }
+          style={[styles.sortChip, { backgroundColor: colors.accent }]}>
+          <Text style={{ color: onAccent, fontWeight: '800' }}>Play all</Text>
+        </Pressable>
         {(['current', 'saved'] as const).map((item) => (
           <Pressable
             key={item}
