@@ -243,6 +243,29 @@ export async function setFavorite(trackId: string, favorite: boolean): Promise<v
   await db.runAsync('UPDATE tracks SET favorite = ? WHERE id = ?', favorite ? 1 : 0, trackId);
 }
 
+export async function updateTrackTags(
+  trackId: string,
+  tags: { title: string; artist: string; album: string; composer: string; genre: string; trackNumber: number; year: number },
+): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    `UPDATE tracks SET title = ?, artist = ?, album = ?, composer = ?, genre = ?, track_number = ?, year = ? WHERE id = ?`,
+    tags.title,
+    tags.artist,
+    tags.album,
+    tags.composer,
+    tags.genre,
+    tags.trackNumber,
+    tags.year,
+    trackId,
+  );
+}
+
+export async function clearTrackHistory(trackId: string): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync('UPDATE tracks SET play_count = 0, last_played_at = NULL WHERE id = ?', trackId);
+}
+
 export async function markTrackPlayed(trackId: string): Promise<void> {
   const db = await getDatabase();
   await db.runAsync(

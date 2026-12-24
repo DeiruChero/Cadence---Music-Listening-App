@@ -44,6 +44,7 @@ type PlayerState = {
   playbackPitch: number;
   setSpeedAndPitch: (speed: number, pitch: number) => boolean;
   removeTracks: (trackIds: string[]) => void;
+  replaceTrack: (track: Track) => void;
   initialize: () => Promise<void>;
   playCollection: (input: {
     tracks: Track[];
@@ -503,6 +504,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     getPlaylist().remove(index);
     const currentIndex = Math.min(state.currentIndex, Math.max(tracks.length - 1, 0));
     set({ tracks, originalTracks, currentIndex });
+    schedulePersist(get);
+  },
+  replaceTrack: (track) => {
+    const state = get();
+    const swap = (item: Track) => (item.id === track.id ? { ...item, ...track } : item);
+    set({
+      tracks: state.tracks.map(swap),
+      originalTracks: state.originalTracks.map(swap),
+    });
     schedulePersist(get);
   },
   setSleepTimer: (minutes) => {

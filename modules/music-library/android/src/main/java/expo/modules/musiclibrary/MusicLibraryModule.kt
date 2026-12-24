@@ -179,6 +179,9 @@ class MusicLibraryModule : Module() {
     if (custom.exists() && custom.length() > 0L) {
       return@withContext Uri.fromFile(custom).toString()
     }
+    if (artworkHiddenFile(androidContext, trackId).exists()) {
+      return@withContext null
+    }
     val cache = File(androidContext.cacheDir, "track-art-$id.jpg")
     if (cache.exists() && cache.length() > 0L) {
       return@withContext Uri.fromFile(cache).toString()
@@ -242,6 +245,7 @@ class MusicLibraryModule : Module() {
       openSourceStream(androidContext, sourceUri)?.use { input ->
         destination.outputStream().use { output -> input.copyTo(output) }
       } ?: return@withContext null
+      artworkHiddenFile(androidContext, trackId).delete()
       Uri.fromFile(destination).toString()
     } catch (_: Exception) {
       null
@@ -278,6 +282,31 @@ class MusicLibraryModule : Module() {
     } catch (_: Exception) {
       // A device may reject an effect while another app owns the session.
     }
+  }
+
+  @JS
+  suspend fun getTrackDetails(trackId: String): String = withContext(Dispatchers.IO) {
+    readTrackDetails(androidContext, trackId)
+  }
+
+  @JS
+  suspend fun writeTrackTags(trackId: String, payload: String): String = withContext(Dispatchers.IO) {
+    writeTrackTags(androidContext, trackId, payload)
+  }
+
+  @JS
+  fun hideTrackArtwork(trackId: String) {
+    hideTrackArtwork(androidContext, trackId)
+  }
+
+  @JS
+  fun writeCacheFile(name: String, contents: String): String {
+    return writeCacheFile(androidContext, name, contents)
+  }
+
+  @JS
+  fun shareFile(fileUri: String, mime: String) {
+    shareLocalFile(androidContext, fileUri, mime)
   }
 
   @JS

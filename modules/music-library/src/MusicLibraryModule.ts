@@ -19,6 +19,11 @@ declare class MusicLibraryModule extends NativeModule {
   attachEqualizer?(sessionId: number): string;
   applyEqualizer?(configJson: string): void;
   shareTracks?(uris: string[]): void;
+  getTrackDetails?(trackId: string): Promise<string>;
+  writeTrackTags?(trackId: string, payload: string): Promise<string>;
+  hideTrackArtwork?(trackId: string): void;
+  writeCacheFile?(name: string, contents: string): string;
+  shareFile?(fileUri: string, mime: string): void;
 }
 
 export default requireOptionalNativeModule<MusicLibraryModule>('MusicLibrary');

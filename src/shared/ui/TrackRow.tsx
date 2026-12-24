@@ -35,9 +35,8 @@ export function TrackRow({ track, index, onPress, onMore, onLongPress, selected 
       style={[styles.row, { borderBottomColor: colors.border }, selected && { backgroundColor: colors.accentSoft }]}>
       {typeof index === 'number' ? (
         <Text style={[styles.index, { color: active ? colors.accent : colors.muted }]}>{index + 1}</Text>
-      ) : (
-        <Artwork uri={track.artworkUri} trackId={track.id} size={48} />
-      )}
+      ) : null}
+      <Artwork uri={track.artworkUri} trackId={track.id} size={48} />
       <View style={styles.meta}>
         <Text numberOfLines={1} style={[styles.title, { color: active ? colors.accent : colors.text }]}>
           {track.title}

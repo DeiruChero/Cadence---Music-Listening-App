@@ -90,6 +90,8 @@ export default function RootLayout() {
         <Stack.Screen name="search" options={{ title: t('search') }} />
         <Stack.Screen name="settings" options={{ title: t('settings'), headerShown: false }} />
         <Stack.Screen name="now-playing" options={{ title: t('nowPlaying') }} />
+        <Stack.Screen name="track/edit" options={{ title: 'Edit tags' }} />
+        <Stack.Screen name="track/info" options={{ title: 'Song info' }} />
         <Stack.Screen name="equalizer" options={{ title: t('equalizer') }} />
         <Stack.Screen name="sleep-timer" options={{ title: t('sleepTimer') }} />
         <Stack.Screen name="scan" options={{ title: t('scan') }} />

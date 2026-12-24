@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { Modal, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { exportTracksAsM3u, shareSongFiles } from '@/features/library/playlistExport';
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { addTrackToPlaylist } from '@/core/db/playlistRepo';
@@ -36,6 +38,15 @@ export function TrackActions({ track, onClose, onRemove }: Props) {
           {onRemove ? (
             <Action label="Remove from this playlist" onPress={() => void onRemove(track).then(onClose)} />
           ) : null}
+          <Action label="Share" onPress={() => { shareSongFiles([track]); onClose(); }} />
+          <Action label="Export as .M3U" onPress={() => { exportTracksAsM3u([track]); onClose(); }} />
+          <Action
+            label="Song info"
+            onPress={() => {
+              onClose();
+              router.push({ pathname: '/track/info', params: { id: track.id } });
+            }}
+          />
           <Action label="Play next" onPress={() => void playNext(track).then(onClose)} />
           <Action label="Add to queue" onPress={() => void addToQueue(track).then(onClose)} />
           <Action

@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, ToastAndroid, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TAB_ICONS } from '@/core/tabs';
@@ -38,57 +38,105 @@ export default function HomeScreen() {
   const requestAccess = useLibraryStore((state) => state.requestAccess);
   const tabOrder = useSettingsStore((state) => state.tabOrder);
   const tabPosition = useSettingsStore((state) => state.tabPosition);
+  const { width } = useWindowDimensions();
   const [section, setSection] = useState<TabId>('songs');
+  const [preview, setPreview] = useState<TabId | null>(null);
   const [tabHint, setTabHint] = useState<TabId | null>(null);
   const history = useRef<TabId[]>([]);
   const lastBackPress = useRef(0);
-  const slide = useSharedValue(0);
-  const fade = useSharedValue(1);
+  const busy = useRef(false);
+  const drag = useSharedValue(0);
+
+  const finishTransition = useCallback((next: TabId) => {
+    setSection(next);
+    setPreview(null);
+    drag.set(0);
+    busy.current = false;
+  }, [drag]);
 
   const openTab = useCallback(
     (next: TabId, direction = 0) => {
-      if (next !== section) {
-        history.current = [...history.current.slice(-30), section];
-        slide.set(direction === 0 ? 28 : direction * 36);
-        fade.set(0.35);
-        slide.set(withTiming(0, { duration: 220 }));
-        fade.set(withTiming(1, { duration: 220 }));
-        setSection(next);
-        void Haptics.selectionAsync();
+      if (next === section || busy.current) {
+        return;
       }
+      const from = tabOrder.indexOf(section);
+      const to = tabOrder.indexOf(next);
+      const step = direction === 0 ? (to > from ? 1 : -1) : direction;
+      busy.current = true;
+      history.current = [...history.current.slice(-30), section];
+      setPreview(next);
+      drag.set(0);
+      drag.set(
+        withTiming(-step * width, { duration: 280, easing: Easing.out(Easing.cubic) }, (finished) => {
+          if (finished) {
+            runOnJS(finishTransition)(next);
+          }
+        }),
+      );
+      void Haptics.selectionAsync();
     },
-    [fade, section, slide],
+    [drag, finishTransition, section, tabOrder, width],
   );
 
-  const moveBy = useCallback(
-    (step: number) => {
-      const index = tabOrder.indexOf(section);
-      const next = tabOrder[index + step];
-      if (next) {
-        openTab(next, step);
+  const settleSwipe = useCallback(
+    (translationX: number, velocityX: number) => {
+      if (busy.current) {
+        return;
       }
+      const index = tabOrder.indexOf(section);
+      const forward = translationX <= -56 || velocityX <= -700;
+      const backward = translationX >= 56 || velocityX >= 700;
+      const next = forward ? tabOrder[index + 1] : backward ? tabOrder[index - 1] : undefined;
+      if (!next) {
+        drag.set(withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (finished) => {
+          if (finished) {
+            runOnJS(setPreview)(null);
+          }
+        }));
+        return;
+      }
+      const step = forward ? 1 : -1;
+      busy.current = true;
+      history.current = [...history.current.slice(-30), section];
+      setPreview(next);
+      drag.set(
+        withTiming(-step * width, { duration: 240, easing: Easing.out(Easing.cubic) }, (finished) => {
+          if (finished) {
+            runOnJS(finishTransition)(next);
+          }
+        }),
+      );
+      void Haptics.selectionAsync();
     },
-    [openTab, section, tabOrder],
+    [drag, finishTransition, section, tabOrder, width],
   );
 
   const swipe = usePanGesture({
     runOnJS: true,
-    activeOffsetX: [-28, 28],
+    activeOffsetX: [-24, 24],
     failOffsetY: [-18, 18],
-    onDeactivate: (event) => {
-      if (event.translationX <= -56 || event.velocityX <= -700) {
-        moveBy(1);
-      } else if (event.translationX >= 56 || event.velocityX >= 700) {
-        moveBy(-1);
+    onUpdate: (event) => {
+      if (busy.current) {
+        return;
       }
+      const index = tabOrder.indexOf(section);
+      const neighbor = event.translationX < 0 ? tabOrder[index + 1] : tabOrder[index - 1];
+      setPreview(neighbor ?? null);
+      drag.set(neighbor ? event.translationX : event.translationX * 0.28);
+    },
+    onDeactivate: (event) => {
+      settleSwipe(event.translationX, event.velocityX);
     },
   });
 
-  const paneStyle = useAnimatedStyle(() => ({
-    flex: 1,
-    opacity: fade.get(),
-    transform: [{ translateX: slide.get() }],
+  const currentStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: drag.get() }],
   }));
+  const previewStyle = useAnimatedStyle(() => {
+    const previewIndex = preview ? tabOrder.indexOf(preview) : tabOrder.indexOf(section);
+    const side = previewIndex >= tabOrder.indexOf(section) ? 1 : -1;
+    return { transform: [{ translateX: drag.get() + side * width }] };
+  });
 
   useEffect(() => {
     if (!tabHint) {
@@ -104,7 +152,7 @@ export default function HomeScreen() {
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         const previous = history.current.pop();
         if (previous) {
-          setSection(previous);
+          openTab(previous, tabOrder.indexOf(previous) > tabOrder.indexOf(section) ? 1 : -1);
           return true;
         }
         if (Date.now() - lastBackPress.current < 2000) {
@@ -115,11 +163,11 @@ export default function HomeScreen() {
         return true;
       });
       return () => subscription.remove();
-    }, []),
+    }, [openTab, section, tabOrder]),
   );
 
-  const content = useMemo(() => {
-    switch (section) {
+  const renderPane = (id: TabId) => {
+    switch (id) {
       case 'nowPlaying':
         return <NowPlayingPane />;
       case 'queues':
@@ -137,7 +185,7 @@ export default function HomeScreen() {
       default:
         return <SongsPane />;
     }
-  }, [section]);
+  };
 
   const tabs = (
     <View style={styles.tabs}>
@@ -207,7 +255,10 @@ export default function HomeScreen() {
         {tabPosition === 'top' ? tabs : null}
         {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
         <GestureDetector gesture={swipe}>
-          <Animated.View style={[styles.body, paneStyle]}>{content}</Animated.View>
+          <View style={styles.body}>
+            <Animated.View style={[styles.page, currentStyle]}>{renderPane(section)}</Animated.View>
+            {preview ? <Animated.View style={[styles.page, previewStyle]}>{renderPane(preview)}</Animated.View> : null}
+          </View>
         </GestureDetector>
         {section !== 'nowPlaying' ? <MiniPlayer onOpen={() => openTab('nowPlaying')} /> : null}
         {tabPosition === 'bottom' ? tabs : null}
@@ -321,6 +372,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
     overflow: 'hidden',
+  },
+  page: {
+    ...StyleSheet.absoluteFill,
   },
   error: {
     paddingHorizontal: 16,

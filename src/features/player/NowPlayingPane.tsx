@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumArtTapAction, Track } from '@/core/types';
 import { forgetTrackArtwork, loadTrackArtwork } from '@/features/library/artwork';
@@ -26,6 +27,7 @@ const TAP_OPTIONS: { id: AlbumArtTapAction; label: string }[] = [
 
 export function NowPlayingPane() {
   const { colors, onAccent } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const viewerSize = Math.floor(Math.min(width - 32, height - 160));
   const player = usePlayerStore();
@@ -88,9 +90,23 @@ export function NowPlayingPane() {
     <View style={styles.wrap}>
       <View style={styles.topRow}>
         <Text numberOfLines={1} style={[styles.queueName, { color: colors.muted }]}>{player.queueName}</Text>
-        <Pressable onPress={() => router.push('/equalizer')} hitSlop={8} accessibilityLabel="Equalizer">
-          <Ionicons name="options-outline" size={22} color={colors.text} />
-        </Pressable>
+        <View style={styles.topActions}>
+          <Pressable
+            onPress={() => router.push({ pathname: '/track/info', params: { id: track.id } })}
+            hitSlop={8}
+            accessibilityLabel="Song info">
+            <Ionicons name="information-circle-outline" size={22} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push({ pathname: '/track/edit', params: { id: track.id } })}
+            hitSlop={8}
+            accessibilityLabel="Edit tags">
+            <Ionicons name="create-outline" size={22} color={colors.text} />
+          </Pressable>
+          <Pressable onPress={() => router.push('/equalizer')} hitSlop={8} accessibilityLabel="Equalizer">
+            <Ionicons name="options-outline" size={22} color={colors.text} />
+          </Pressable>
+        </View>
       </View>
       <View
         style={styles.artArea}
@@ -156,7 +172,7 @@ export function NowPlayingPane() {
 
       <Modal transparent animationType="fade" visible={menuOpen} onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setMenuOpen(false)}>
-          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
             <Pressable
               onPress={() => {
                 setMenuOpen(false);
@@ -176,6 +192,15 @@ export function NowPlayingPane() {
             <Pressable
               onPress={() => {
                 setMenuOpen(false);
+                MusicLibrary?.hideTrackArtwork?.(track.id);
+                forgetTrackArtwork(track.id);
+              }}
+              style={styles.sheetRow}>
+              <Text style={{ color: colors.text, fontSize: 16 }}>Delete album art</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
                 setTapMenuOpen(true);
               }}
               style={styles.sheetRow}>
@@ -187,7 +212,7 @@ export function NowPlayingPane() {
 
       <Modal transparent animationType="fade" visible={tapMenuOpen} onRequestClose={() => setTapMenuOpen(false)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setTapMenuOpen(false)}>
-          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
             {TAP_OPTIONS.map((option) => (
               <Pressable
                 key={option.id}
@@ -220,7 +245,7 @@ export function NowPlayingPane() {
 
       <Modal transparent animationType="fade" visible={lyrics != null} onRequestClose={() => setLyrics(null)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setLyrics(null)}>
-          <View style={[styles.sheet, { backgroundColor: colors.surface, maxHeight: '70%' }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface, maxHeight: '70%', paddingBottom: insets.bottom + 20 }]}>
             <Text style={[styles.sheetTitle, { color: colors.text }]}>Lyrics</Text>
             <ScrollView>
               <Text style={{ color: colors.text, lineHeight: 22 }}>{lyrics}</Text>
@@ -246,6 +271,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   artArea: {
     flex: 1,

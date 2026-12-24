@@ -114,7 +114,12 @@ fun readTrackLyrics(context: Context, trackUri: Uri): String? {
       val bytes = input.readBytes().let { data ->
         if (data.size > 512_000) data.copyOf(512_000) else data
       }
-      parseId3Lyrics(bytes) ?: parseLooseLyrics(bytes)
+      val saved = File(context.filesDir, "lyrics-${trackUri.lastPathSegment}.txt")
+      if (saved.exists() && saved.readText().isNotBlank()) {
+        saved.readText()
+      } else {
+        parseId3Lyrics(bytes) ?: parseLooseLyrics(bytes)
+      }
     }
   } catch (_: Exception) {
     null

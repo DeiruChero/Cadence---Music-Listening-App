@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { Alert, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import MusicLibrary from '../../../modules/music-library';
-
 import { deleteTracks } from '@/core/db/libraryRepo';
+import { exportTracksAsM3u, shareSongFiles } from '@/features/library/playlistExport';
 import { formatCount } from '@/core/format';
 import { sortSongs } from '@/core/songSort';
 import type { Track } from '@/core/types';
@@ -112,11 +111,21 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
       label: 'Share',
       icon: 'share-social-outline',
       onPress: () => {
-        if (!MusicLibrary?.shareTracks) {
+        if (!shareSongFiles(tracks)) {
           toast('Rebuild the app to enable sharing');
           return;
         }
-        MusicLibrary.shareTracks(tracks.map((track) => track.uri));
+        onDone();
+      },
+    },
+    {
+      label: 'Export as .M3U',
+      icon: 'document-outline',
+      onPress: () => {
+        if (!exportTracksAsM3u(tracks)) {
+          toast('Rebuild the app to export a playlist');
+          return;
+        }
         onDone();
       },
     },
