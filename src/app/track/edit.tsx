@@ -11,6 +11,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { loadTrackDetails } from '@/features/library/trackDetails';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { AlbumArtViewer } from '@/shared/ui/AlbumArtViewer';
 import { Artwork } from '@/shared/ui/Artwork';
 import MusicLibrary from '../../../modules/music-library';
 
@@ -35,6 +36,7 @@ export default function EditTrackScreen() {
   const [replaceArtwork, setReplaceArtwork] = useState(false);
   const [artworkDeleted, setArtworkDeleted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -121,13 +123,18 @@ export default function EditTrackScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         <View style={styles.artRow}>
-          <Artwork
-            uri={artworkDeleted ? null : (artworkUri ?? track.artworkUri)}
-            trackId={artworkUri || artworkDeleted ? undefined : track.id}
-            size={96}
-            radius={16}
-          />
+          <Pressable onPress={() => setViewerOpen(true)} accessibilityLabel="View image">
+            <Artwork
+              uri={artworkDeleted ? null : (artworkUri ?? track.artworkUri)}
+              trackId={artworkUri || artworkDeleted ? undefined : track.id}
+              size={96}
+              radius={16}
+            />
+          </Pressable>
           <View style={styles.artActions}>
+            <Pressable onPress={() => setViewerOpen(true)} style={[styles.chip, { backgroundColor: colors.card }]}>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>View image</Text>
+            </Pressable>
             <Pressable onPress={() => void pickArt()} style={[styles.chip, { backgroundColor: colors.card }]}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>Change album art</Text>
             </Pressable>
@@ -163,6 +170,12 @@ export default function EditTrackScreen() {
           </Pressable>
         </View>
       </ScrollView>
+      <AlbumArtViewer
+        visible={viewerOpen}
+        uri={artworkDeleted ? null : (artworkUri ?? track.artworkUri)}
+        trackId={artworkUri || artworkDeleted ? undefined : track.id}
+        onClose={() => setViewerOpen(false)}
+      />
     </SafeAreaView>
   );
 }

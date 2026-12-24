@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, ToastAndroid, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -45,14 +45,23 @@ export default function HomeScreen() {
   const history = useRef<TabId[]>([]);
   const lastBackPress = useRef(0);
   const busy = useRef(false);
+  const incoming = useRef<TabId | null>(null);
   const drag = useSharedValue(0);
 
   const finishTransition = useCallback((next: TabId) => {
+    incoming.current = next;
     setSection(next);
-    setPreview(null);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!incoming.current || section !== incoming.current) {
+      return;
+    }
     drag.set(0);
+    setPreview(null);
+    incoming.current = null;
     busy.current = false;
-  }, [drag]);
+  }, [drag, section]);
 
   const openTab = useCallback(
     (next: TabId, direction = 0) => {

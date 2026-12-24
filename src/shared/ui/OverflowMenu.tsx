@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { BackHandler, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -17,7 +17,7 @@ export function OverflowMenu() {
     { key: 'sleep', label: t('sleepTimer'), icon: 'moon' as const, onPress: () => router.push('/sleep-timer') },
     { key: 'scan', label: t('scan'), icon: 'refresh' as const, onPress: () => router.push('/scan') },
     { key: 'settings', label: t('settings'), icon: 'settings-outline' as const, onPress: () => router.push('/settings') },
-    { key: 'help', label: t('helpAndInfo'), icon: 'information-circle-outline' as const, onPress: () => router.push('/help') },
+    { key: 'help', label: t('helpAndInfo'), icon: 'information-circle-outline' as const, onPress: () => router.push('/help' as Href) },
     {
       key: 'close',
       label: t('closeApp'),

@@ -10,6 +10,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { formatBytes, formatDate, loadTrackDetails, type TrackDetails } from '@/features/library/trackDetails';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { AlbumArtViewer } from '@/shared/ui/AlbumArtViewer';
 import { Artwork } from '@/shared/ui/Artwork';
 
 export default function TrackInfoScreen() {
@@ -19,6 +20,7 @@ export default function TrackInfoScreen() {
   const replaceTrack = usePlayerStore((state) => state.replaceTrack);
   const [track, setTrack] = useState<Track | null>(null);
   const [details, setDetails] = useState<TrackDetails | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -70,12 +72,17 @@ export default function TrackInfoScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.hero}>
-          <Artwork uri={track.artworkUri} trackId={track.id} size={88} radius={16} />
+          <Pressable onPress={() => setViewerOpen(true)} accessibilityLabel="View image">
+            <Artwork uri={track.artworkUri} trackId={track.id} size={88} radius={16} />
+          </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
             <Text style={{ color: colors.muted }}>{track.artist}</Text>
           </View>
         </View>
+        <Pressable onPress={() => setViewerOpen(true)} style={[styles.button, { backgroundColor: colors.card }]}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>View image</Text>
+        </Pressable>
         {rows.map(([label, value]) => (
           <View key={label} style={[styles.row, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.muted }}>{label}</Text>
@@ -112,6 +119,7 @@ export default function TrackInfoScreen() {
           <Text style={{ color: colors.text, fontWeight: '800' }}>Cancel</Text>
         </Pressable>
       </ScrollView>
+      <AlbumArtViewer visible={viewerOpen} uri={track.artworkUri} trackId={track.id} onClose={() => setViewerOpen(false)} />
     </SafeAreaView>
   );
 }

@@ -95,7 +95,7 @@ export default function RootLayout() {
         <Stack.Screen name="equalizer" options={{ title: t('equalizer') }} />
         <Stack.Screen name="sleep-timer" options={{ title: t('sleepTimer') }} />
         <Stack.Screen name="scan" options={{ title: t('scan') }} />
-        <Stack.Screen name="help" options={{ title: t('helpAndInfo') }} />
+        <Stack.Screen name="help" options={{ headerShown: false }} />
       </Stack>
     </GestureHandlerRootView>
   );
