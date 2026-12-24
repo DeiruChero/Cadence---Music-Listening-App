@@ -80,9 +80,6 @@ export default function TrackInfoScreen() {
             <Text style={{ color: colors.muted }}>{track.artist}</Text>
           </View>
         </View>
-        <Pressable onPress={() => setViewerOpen(true)} style={[styles.button, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.text, fontWeight: '800' }}>View image</Text>
-        </Pressable>
         {rows.map(([label, value]) => (
           <View key={label} style={[styles.row, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.muted }}>{label}</Text>

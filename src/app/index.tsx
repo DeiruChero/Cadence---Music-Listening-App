@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, Text, ToastAndroid, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TAB_ICONS } from '@/core/tabs';
@@ -40,28 +40,92 @@ export default function HomeScreen() {
   const tabPosition = useSettingsStore((state) => state.tabPosition);
   const { width } = useWindowDimensions();
   const [section, setSection] = useState<TabId>('songs');
-  const [preview, setPreview] = useState<TabId | null>(null);
+  const [peer, setPeer] = useState<TabId | null>(null);
   const [tabHint, setTabHint] = useState<TabId | null>(null);
   const history = useRef<TabId[]>([]);
   const lastBackPress = useRef(0);
   const busy = useRef(false);
-  const incoming = useRef<TabId | null>(null);
-  const drag = useSharedValue(0);
+  const committing = useRef<TabId | null>(null);
+  const pendingSlide = useRef<{ next: TabId; step: number; duration: number } | null>(null);
+  const shift = useSharedValue(0);
+  const peerSide = useSharedValue(1);
+  const activeIndex = useSharedValue(Math.max(0, tabOrder.indexOf('songs')));
+  const peerIndex = useSharedValue(-1);
+  const incomingIndex = useSharedValue(-1);
+  const pageWidth = useSharedValue(width);
 
-  const finishTransition = useCallback((next: TabId) => {
-    incoming.current = next;
-    setSection(next);
-  }, []);
+  useEffect(() => {
+    pageWidth.set(width);
+  }, [pageWidth, width]);
 
   useLayoutEffect(() => {
-    if (!incoming.current || section !== incoming.current) {
+    if (busy.current) {
       return;
     }
-    drag.set(0);
-    setPreview(null);
-    incoming.current = null;
+    const index = tabOrder.indexOf(section);
+    if (index >= 0) {
+      activeIndex.set(index);
+    }
+  }, [activeIndex, section, tabOrder]);
+
+  const showPeer = useCallback((next: TabId | null, side: number) => {
+    peerSide.set(side);
+    peerIndex.set(next ? tabOrder.indexOf(next) : -1);
+    setPeer(next);
+  }, [peerIndex, peerSide, tabOrder]);
+
+  const finishTransition = useCallback((next: TabId) => {
+    committing.current = next;
+    setSection(next);
+    setPeer(null);
+  }, []);
+
+  const startSlide = useCallback((next: TabId, step: number, duration: number) => {
+    shift.set(
+      withTiming(-step * width, { duration, easing: Easing.out(Easing.cubic) }, (finished) => {
+        if (!finished) {
+          return;
+        }
+        runOnJS(finishTransition)(next);
+      }),
+    );
+  }, [finishTransition, shift, width]);
+
+  useLayoutEffect(() => {
+    if (!committing.current || section !== committing.current) {
+      return;
+    }
+    activeIndex.set(tabOrder.indexOf(section));
+    peerIndex.set(-1);
+    incomingIndex.set(-1);
+    shift.set(0);
+    committing.current = null;
     busy.current = false;
-  }, [drag, section]);
+  }, [activeIndex, incomingIndex, peerIndex, section, shift, tabOrder]);
+
+  useLayoutEffect(() => {
+    const pending = pendingSlide.current;
+    if (!pending || peer !== pending.next) {
+      return;
+    }
+    pendingSlide.current = null;
+    startSlide(pending.next, pending.step, pending.duration);
+  }, [peer, startSlide]);
+
+  const slideTo = useCallback(
+    (next: TabId, step: number, duration: number) => {
+      busy.current = true;
+      history.current = [...history.current.slice(-30), section];
+      incomingIndex.set(tabOrder.indexOf(next));
+      peerIndex.set(tabOrder.indexOf(next));
+      peerSide.set(step);
+      shift.set(0);
+      pendingSlide.current = { next, step, duration };
+      setPeer(next);
+      void Haptics.selectionAsync();
+    },
+    [incomingIndex, peerIndex, peerSide, section, shift, tabOrder],
+  );
 
   const openTab = useCallback(
     (next: TabId, direction = 0) => {
@@ -71,20 +135,9 @@ export default function HomeScreen() {
       const from = tabOrder.indexOf(section);
       const to = tabOrder.indexOf(next);
       const step = direction === 0 ? (to > from ? 1 : -1) : direction;
-      busy.current = true;
-      history.current = [...history.current.slice(-30), section];
-      setPreview(next);
-      drag.set(0);
-      drag.set(
-        withTiming(-step * width, { duration: 280, easing: Easing.out(Easing.cubic) }, (finished) => {
-          if (finished) {
-            runOnJS(finishTransition)(next);
-          }
-        }),
-      );
-      void Haptics.selectionAsync();
+      slideTo(next, step, 280);
     },
-    [drag, finishTransition, section, tabOrder, width],
+    [section, slideTo, tabOrder],
   );
 
   const settleSwipe = useCallback(
@@ -97,9 +150,9 @@ export default function HomeScreen() {
       const backward = translationX >= 56 || velocityX >= 700;
       const next = forward ? tabOrder[index + 1] : backward ? tabOrder[index - 1] : undefined;
       if (!next) {
-        drag.set(withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (finished) => {
+        shift.set(withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (finished) => {
           if (finished) {
-            runOnJS(setPreview)(null);
+            runOnJS(showPeer)(null, 1);
           }
         }));
         return;
@@ -107,17 +160,18 @@ export default function HomeScreen() {
       const step = forward ? 1 : -1;
       busy.current = true;
       history.current = [...history.current.slice(-30), section];
-      setPreview(next);
-      drag.set(
-        withTiming(-step * width, { duration: 240, easing: Easing.out(Easing.cubic) }, (finished) => {
-          if (finished) {
-            runOnJS(finishTransition)(next);
-          }
-        }),
-      );
+      incomingIndex.set(tabOrder.indexOf(next));
+      peerIndex.set(tabOrder.indexOf(next));
+      peerSide.set(step);
+      if (peer === next) {
+        startSlide(next, step, 240);
+      } else {
+        pendingSlide.current = { next, step, duration: 240 };
+        setPeer(next);
+      }
       void Haptics.selectionAsync();
     },
-    [drag, finishTransition, section, tabOrder, width],
+    [incomingIndex, peer, peerIndex, peerSide, section, shift, showPeer, startSlide, tabOrder],
   );
 
   const swipe = usePanGesture({
@@ -129,22 +183,14 @@ export default function HomeScreen() {
         return;
       }
       const index = tabOrder.indexOf(section);
-      const neighbor = event.translationX < 0 ? tabOrder[index + 1] : tabOrder[index - 1];
-      setPreview(neighbor ?? null);
-      drag.set(neighbor ? event.translationX : event.translationX * 0.28);
+      const side = event.translationX < 0 ? 1 : -1;
+      const neighbor = side === 1 ? tabOrder[index + 1] : tabOrder[index - 1];
+      showPeer(neighbor ?? null, side);
+      shift.set(neighbor ? event.translationX : event.translationX * 0.28);
     },
     onDeactivate: (event) => {
       settleSwipe(event.translationX, event.velocityX);
     },
-  });
-
-  const currentStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: drag.get() }],
-  }));
-  const previewStyle = useAnimatedStyle(() => {
-    const previewIndex = preview ? tabOrder.indexOf(preview) : tabOrder.indexOf(section);
-    const side = previewIndex >= tabOrder.indexOf(section) ? 1 : -1;
-    return { transform: [{ translateX: drag.get() + side * width }] };
   });
 
   useEffect(() => {
@@ -264,15 +310,77 @@ export default function HomeScreen() {
         {tabPosition === 'top' ? tabs : null}
         {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
         <GestureDetector gesture={swipe}>
-          <View style={styles.body}>
-            <Animated.View style={[styles.page, currentStyle]}>{renderPane(section)}</Animated.View>
-            {preview ? <Animated.View style={[styles.page, previewStyle]}>{renderPane(preview)}</Animated.View> : null}
+          <View style={[styles.body, { backgroundColor: colors.bg }]}>
+            {(peer && peer !== section ? [section, peer] : [section])
+              .slice()
+              .sort((left, right) => tabOrder.indexOf(left) - tabOrder.indexOf(right))
+              .map((id) => (
+                <TabPane
+                  key={id}
+                  index={tabOrder.indexOf(id)}
+                  activeIndex={activeIndex}
+                  peerIndex={peerIndex}
+                  peerSide={peerSide}
+                  shift={shift}
+                  pageWidth={pageWidth}
+                  backgroundColor={colors.bg}
+                  solo={!peer || peer === section}>
+                  {renderPane(id)}
+                </TabPane>
+              ))}
           </View>
         </GestureDetector>
         {section !== 'nowPlaying' ? <MiniPlayer onOpen={() => openTab('nowPlaying')} /> : null}
         {tabPosition === 'bottom' ? tabs : null}
       </KeyboardArea>
     </SafeAreaView>
+  );
+}
+
+function TabPane({
+  index,
+  activeIndex,
+  peerIndex,
+  peerSide,
+  shift,
+  pageWidth,
+  backgroundColor,
+  solo,
+  children,
+}: {
+  index: number;
+  activeIndex: SharedValue<number>;
+  peerIndex: SharedValue<number>;
+  peerSide: SharedValue<number>;
+  shift: SharedValue<number>;
+  pageWidth: SharedValue<number>;
+  backgroundColor: string;
+  solo: boolean;
+  children: ReactNode;
+}) {
+  const style = useAnimatedStyle(() => {
+    if (solo) {
+      return {
+        opacity: 1,
+        transform: [{ translateX: 0 }],
+      };
+    }
+    const current = activeIndex.get();
+    const peer = peerIndex.get();
+    const width = pageWidth.get();
+    const drag = shift.get();
+    const visible = index === current || index === peer;
+    const translateX = index === current ? drag : index === peer ? drag + peerSide.get() * width : width * 2;
+    return {
+      opacity: visible ? 1 : 0,
+      transform: [{ translateX }],
+    };
+  });
+
+  return (
+    <Animated.View collapsable={false} style={[styles.page, { backgroundColor }, style]}>
+      {children}
+    </Animated.View>
   );
 }
 

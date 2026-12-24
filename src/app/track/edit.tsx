@@ -132,9 +132,6 @@ export default function EditTrackScreen() {
             />
           </Pressable>
           <View style={styles.artActions}>
-            <Pressable onPress={() => setViewerOpen(true)} style={[styles.chip, { backgroundColor: colors.card }]}>
-              <Text style={{ color: colors.text, fontWeight: '700' }}>View image</Text>
-            </Pressable>
             <Pressable onPress={() => void pickArt()} style={[styles.chip, { backgroundColor: colors.card }]}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>Change album art</Text>
             </Pressable>
