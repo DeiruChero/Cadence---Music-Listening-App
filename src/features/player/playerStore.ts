@@ -252,6 +252,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
             get().togglePlay();
           }
         },
+        next: () => get().next(),
+        previous: () => get().previous(),
+        seekBy: (deltaMs) => {
+          void get().seekBy(deltaMs);
+        },
       });
       useSettingsStore.subscribe((state, previous) => {
         if (state.gaplessPlayback !== previous.gaplessPlayback) {

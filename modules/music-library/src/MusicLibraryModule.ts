@@ -16,6 +16,8 @@ declare class MusicLibraryModule extends NativeModule {
   clearCustomArtwork?(trackId: string): void;
   saveImageToGallery?(sourceUri: string): Promise<boolean>;
   getAudioOutputs?(): string;
+  startHeadsetMonitor?(): void;
+  consumeHeadsetAction?(): string;
   attachEqualizer?(sessionId: number): string;
   applyEqualizer?(configJson: string): void;
   shareTracks?(uris: string[]): void;

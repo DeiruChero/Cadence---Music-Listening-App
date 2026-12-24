@@ -8,9 +8,12 @@ export type SettingsHit = {
     | '/settings/accent'
     | '/settings/tab-position'
     | '/settings/arrange-tabs'
-    | '/settings/tabs'
-    | '/settings/options'
     | '/settings/audio'
+    | '/settings/headset'
+    | '/settings/headset-double'
+    | '/settings/headset-triple'
+    | '/settings/widgets'
+    | '/settings/widget-transparency'
     | '/settings/audio-focus'
     | '/settings/speed-pitch'
     | '/settings/fade-in'
@@ -26,9 +29,15 @@ export const SETTINGS_INDEX: SettingsHit[] = [
   { title: 'Accent color', path: 'Settings › Interface › Theme', href: '/settings/accent', keywords: ['accent', 'color'] },
   { title: 'Tab position', path: 'Settings › Interface', href: '/settings/tab-position', keywords: ['tab', 'bottom', 'top'] },
   { title: 'Arrange tabs', path: 'Settings › Interface', href: '/settings/arrange-tabs', keywords: ['arrange', 'tabs'] },
-  { title: "Individual tab's settings", path: 'Settings › Interface', href: '/settings/tabs', keywords: ['individual', 'tab'] },
-  { title: 'Options and menus', path: 'Settings › Interface', href: '/settings/options', keywords: ['options', 'menus'] },
   { title: 'Audio', path: 'Settings', href: '/settings/audio', keywords: ['audio'] },
+  { title: 'Headset, Bluetooth & Speakers', path: 'Settings', href: '/settings/headset', keywords: ['headset', 'bluetooth', 'speaker', 'earphone'] },
+  { title: 'Pause when disconnected', path: 'Settings › Headset, Bluetooth & Speakers', href: '/settings/headset', keywords: ['disconnect', 'pause'] },
+  { title: 'Resume on bluetooth connect', path: 'Settings › Headset, Bluetooth & Speakers', href: '/settings/headset', keywords: ['bluetooth', 'resume'] },
+  { title: "Earphone button's Double-press action", path: 'Settings › Headset, Bluetooth & Speakers', href: '/settings/headset-double', keywords: ['earphone', 'double'] },
+  { title: "Earphone button's Triple-press action", path: 'Settings › Headset, Bluetooth & Speakers', href: '/settings/headset-triple', keywords: ['earphone', 'triple'] },
+  { title: 'HomeScreen widgets', path: 'Settings', href: '/settings/widgets', keywords: ['widget', 'homescreen'] },
+  { title: 'Widget theme', path: 'Settings › HomeScreen widgets', href: '/settings/widgets', keywords: ['widget', 'theme'] },
+  { title: 'Transparency', path: 'Settings › HomeScreen widgets', href: '/settings/widget-transparency', keywords: ['widget', 'transparency'] },
   { title: 'Play speed and Pitch', path: 'Settings › Audio', href: '/settings/speed-pitch', keywords: ['speed', 'pitch'] },
   { title: 'Audio focus', path: 'Settings › Audio', href: '/settings/audio-focus', keywords: ['focus', 'call'] },
   { title: 'Play music during phone calls', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['call', 'phone'] },

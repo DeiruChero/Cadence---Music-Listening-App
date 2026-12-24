@@ -6,10 +6,13 @@ import type {
   AccentColorId,
   AlbumArtTapAction,
   AppSettings,
+  HeadsetPressAction,
   LanguageId,
   TabId,
   TabPosition,
   ThemePreference,
+  WidgetControls,
+  WidgetThemePreference,
 } from '@/core/types';
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -31,6 +34,18 @@ const DEFAULT_SETTINGS: AppSettings = {
   pauseWhenMuted: true,
   resumeWhenUnmuted: true,
   albumArtTap: 'nothing',
+  pauseWhenDisconnected: true,
+  resumeOnlyIfPausedByDisconnect: false,
+  resumeOnBluetoothConnect: false,
+  resumeOnWiredConnect: false,
+  preventUnwantedAutoplay: false,
+  headsetDoublePress: 'next',
+  headsetTriplePress: 'previous',
+  widgetTheme: 'system',
+  widgetTransparency: 10,
+  widgetSimple: { albumArt: true, addToPlaylists: false, favorite: false, seekButtons: false },
+  widgetAdvanced: { albumArt: true, addToPlaylists: true, favorite: true, seekButtons: false },
+  widgetQueue: { albumArt: true, addToPlaylists: true, favorite: true, seekButtons: false },
 };
 
 type SettingsState = AppSettings & {
@@ -52,6 +67,16 @@ type SettingsState = AppSettings & {
   setPauseWhenMuted: (pauseWhenMuted: boolean) => Promise<void>;
   setResumeWhenUnmuted: (resumeWhenUnmuted: boolean) => Promise<void>;
   setAlbumArtTap: (albumArtTap: AlbumArtTapAction) => Promise<void>;
+  setPauseWhenDisconnected: (value: boolean) => Promise<void>;
+  setResumeOnlyIfPausedByDisconnect: (value: boolean) => Promise<void>;
+  setResumeOnBluetoothConnect: (value: boolean) => Promise<void>;
+  setResumeOnWiredConnect: (value: boolean) => Promise<void>;
+  setPreventUnwantedAutoplay: (value: boolean) => Promise<void>;
+  setHeadsetDoublePress: (value: HeadsetPressAction) => Promise<void>;
+  setHeadsetTriplePress: (value: HeadsetPressAction) => Promise<void>;
+  setWidgetTheme: (value: WidgetThemePreference) => Promise<void>;
+  setWidgetTransparency: (value: number) => Promise<void>;
+  setWidgetControls: (kind: 'widgetSimple' | 'widgetAdvanced' | 'widgetQueue', value: WidgetControls) => Promise<void>;
 };
 
 async function persist(settings: AppSettings) {
@@ -78,6 +103,42 @@ function mergeSettings(parsed: Partial<AppSettings> | null): AppSettings {
     fadeInMs: Math.max(0, parsed?.fadeInMs ?? 0),
     fadeOutMs: Math.max(0, parsed?.fadeOutMs ?? 0),
     albumArtTap: parsed?.albumArtTap ?? 'nothing',
+    pauseWhenDisconnected: parsed?.pauseWhenDisconnected ?? true,
+    resumeOnlyIfPausedByDisconnect: parsed?.resumeOnlyIfPausedByDisconnect ?? false,
+    resumeOnBluetoothConnect: parsed?.resumeOnBluetoothConnect ?? false,
+    resumeOnWiredConnect: parsed?.resumeOnWiredConnect ?? false,
+    preventUnwantedAutoplay: parsed?.preventUnwantedAutoplay ?? false,
+    headsetDoublePress: pressAction(parsed?.headsetDoublePress, 'next'),
+    headsetTriplePress: pressAction(parsed?.headsetTriplePress, 'previous'),
+    widgetTheme: widgetTheme(parsed?.widgetTheme),
+    widgetTransparency: clampTransparency(parsed?.widgetTransparency),
+    widgetSimple: widgetControls(parsed?.widgetSimple, DEFAULT_SETTINGS.widgetSimple),
+    widgetAdvanced: widgetControls(parsed?.widgetAdvanced, DEFAULT_SETTINGS.widgetAdvanced),
+    widgetQueue: widgetControls(parsed?.widgetQueue, DEFAULT_SETTINGS.widgetQueue),
+  };
+}
+
+function pressAction(value: HeadsetPressAction | undefined, fallback: HeadsetPressAction): HeadsetPressAction {
+  return value === 'nothing' || value === 'next' || value === 'previous' ? value : fallback;
+}
+
+function widgetTheme(value: WidgetThemePreference | undefined): WidgetThemePreference {
+  return value === 'light' || value === 'dark' || value === 'system' || value === 'album' ? value : 'system';
+}
+
+function clampTransparency(value: number | undefined): number {
+  if (value == null || Number.isNaN(value)) {
+    return 10;
+  }
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function widgetControls(value: Partial<WidgetControls> | undefined, fallback: WidgetControls): WidgetControls {
+  return {
+    albumArt: value?.albumArt ?? fallback.albumArt,
+    addToPlaylists: value?.addToPlaylists ?? fallback.addToPlaylists,
+    favorite: value?.favorite ?? fallback.favorite,
+    seekButtons: value?.seekButtons ?? fallback.seekButtons,
   };
 }
 
@@ -187,7 +248,47 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ albumArtTap });
     await persist(next);
   },
+  setPauseWhenDisconnected: async (pauseWhenDisconnected) => {
+    await savePatch(get, set, { pauseWhenDisconnected });
+  },
+  setResumeOnlyIfPausedByDisconnect: async (resumeOnlyIfPausedByDisconnect) => {
+    await savePatch(get, set, { resumeOnlyIfPausedByDisconnect });
+  },
+  setResumeOnBluetoothConnect: async (resumeOnBluetoothConnect) => {
+    await savePatch(get, set, { resumeOnBluetoothConnect });
+  },
+  setResumeOnWiredConnect: async (resumeOnWiredConnect) => {
+    await savePatch(get, set, { resumeOnWiredConnect });
+  },
+  setPreventUnwantedAutoplay: async (preventUnwantedAutoplay) => {
+    await savePatch(get, set, { preventUnwantedAutoplay });
+  },
+  setHeadsetDoublePress: async (headsetDoublePress) => {
+    await savePatch(get, set, { headsetDoublePress });
+  },
+  setHeadsetTriplePress: async (headsetTriplePress) => {
+    await savePatch(get, set, { headsetTriplePress });
+  },
+  setWidgetTheme: async (widgetTheme) => {
+    await savePatch(get, set, { widgetTheme });
+  },
+  setWidgetTransparency: async (widgetTransparency) => {
+    await savePatch(get, set, { widgetTransparency: clampTransparency(widgetTransparency) });
+  },
+  setWidgetControls: async (kind, value) => {
+    await savePatch(get, set, { [kind]: value });
+  },
 }));
+
+async function savePatch(
+  get: () => SettingsState,
+  set: (partial: Partial<SettingsState>) => void,
+  patch: Partial<AppSettings>,
+) {
+  const next = { ...pickSettings(get()), ...patch };
+  set(patch);
+  await persist(next);
+}
 
 function pickSettings(state: SettingsState): AppSettings {
   return {
@@ -209,5 +310,17 @@ function pickSettings(state: SettingsState): AppSettings {
     pauseWhenMuted: state.pauseWhenMuted,
     resumeWhenUnmuted: state.resumeWhenUnmuted,
     albumArtTap: state.albumArtTap ?? 'nothing',
+    pauseWhenDisconnected: state.pauseWhenDisconnected,
+    resumeOnlyIfPausedByDisconnect: state.resumeOnlyIfPausedByDisconnect,
+    resumeOnBluetoothConnect: state.resumeOnBluetoothConnect,
+    resumeOnWiredConnect: state.resumeOnWiredConnect,
+    preventUnwantedAutoplay: state.preventUnwantedAutoplay,
+    headsetDoublePress: state.headsetDoublePress,
+    headsetTriplePress: state.headsetTriplePress,
+    widgetTheme: state.widgetTheme,
+    widgetTransparency: state.widgetTransparency,
+    widgetSimple: state.widgetSimple,
+    widgetAdvanced: state.widgetAdvanced,
+    widgetQueue: state.widgetQueue,
   };
 }

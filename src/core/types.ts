@@ -135,6 +135,17 @@ export type PlaybackQueue = {
 
 export type AlbumArtTapAction = 'nothing' | 'lyrics' | 'viewArt' | 'playPause';
 
+export type HeadsetPressAction = 'nothing' | 'next' | 'previous';
+
+export type WidgetThemePreference = 'light' | 'dark' | 'system' | 'album';
+
+export type WidgetControls = {
+  albumArt: boolean;
+  addToPlaylists: boolean;
+  favorite: boolean;
+  seekButtons: boolean;
+};
+
 export type AppSettings = {
   theme: ThemePreference;
   accentColor: AccentColorId;
@@ -154,4 +165,16 @@ export type AppSettings = {
   pauseWhenMuted: boolean;
   resumeWhenUnmuted: boolean;
   albumArtTap: AlbumArtTapAction;
+  pauseWhenDisconnected: boolean;
+  resumeOnlyIfPausedByDisconnect: boolean;
+  resumeOnBluetoothConnect: boolean;
+  resumeOnWiredConnect: boolean;
+  preventUnwantedAutoplay: boolean;
+  headsetDoublePress: HeadsetPressAction;
+  headsetTriplePress: HeadsetPressAction;
+  widgetTheme: WidgetThemePreference;
+  widgetTransparency: number;
+  widgetSimple: WidgetControls;
+  widgetAdvanced: WidgetControls;
+  widgetQueue: WidgetControls;
 };

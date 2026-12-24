@@ -34,8 +34,6 @@ export default function InterfaceScreen() {
           onPress={() => router.push('/settings/tab-position')}
         />
         <SettingsRow title={t('arrangeTabs')} onPress={() => router.push('/settings/arrange-tabs')} />
-        <SettingsRow title={t('individualTabSettings')} onPress={() => router.push('/settings/tabs')} />
-        <SettingsRow title={t('optionsAndMenus')} onPress={() => router.push('/settings/options')} />
       </ScrollView>
     </SafeAreaView>
   );

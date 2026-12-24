@@ -24,11 +24,12 @@ export default function SettingsLayout() {
       <Stack.Screen name="accent" options={{ title: t('accentColor') }} />
       <Stack.Screen name="tab-position" options={{ title: t('tabPosition') }} />
       <Stack.Screen name="arrange-tabs" options={{ title: t('arrangeTabs') }} />
-      <Stack.Screen name="tabs" options={{ title: t('individualTabSettings') }} />
-      <Stack.Screen name="tab/[id]" options={{ title: t('individualTabSettings') }} />
-      <Stack.Screen name="options" options={{ title: t('optionsAndMenus') }} />
-      <Stack.Screen name="menus" options={{ title: t('optionsAndMenus') }} />
       <Stack.Screen name="audio" options={{ title: t('audio') }} />
+      <Stack.Screen name="headset" options={{ title: t('headsetBluetoothSpeakers') }} />
+      <Stack.Screen name="headset-double" options={{ title: t('headsetDoublePress') }} />
+      <Stack.Screen name="headset-triple" options={{ title: t('headsetTriplePress') }} />
+      <Stack.Screen name="widgets" options={{ title: t('homeScreenWidgets') }} />
+      <Stack.Screen name="widget-transparency" options={{ title: t('transparency') }} />
       <Stack.Screen name="audio-focus" options={{ title: t('audioFocus') }} />
       <Stack.Screen name="speed-pitch" options={{ title: t('playSpeedAndPitch') }} />
       <Stack.Screen name="fade-in" options={{ title: t('fadeIn') }} />

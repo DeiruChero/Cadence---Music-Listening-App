@@ -12,6 +12,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { useEqualizerStore } from '@/features/player/equalizerStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
+import { startWidgetSync } from '@/features/widgets/widgetSync';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
 
@@ -47,6 +48,7 @@ export default function RootLayout() {
         await bootstrapLibrary();
         await initializePlayer();
         await hydrateEqualizer();
+        startWidgetSync();
       } finally {
         await SplashScreen.hideAsync();
       }
@@ -96,6 +98,7 @@ export default function RootLayout() {
         <Stack.Screen name="sleep-timer" options={{ title: t('sleepTimer') }} />
         <Stack.Screen name="scan" options={{ title: t('scan') }} />
         <Stack.Screen name="help" options={{ headerShown: false }} />
+        <Stack.Screen name="widget-playlist" options={{ title: 'Add to playlists', headerShown: false }} />
       </Stack>
     </GestureHandlerRootView>
   );

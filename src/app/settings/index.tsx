@@ -39,6 +39,8 @@ export default function SettingsScreen() {
             <SettingsRow title={t('language')} subtitle={languageLabel} onPress={() => router.push('/settings/language')} />
             <SettingsRow title={t('interface')} onPress={() => router.push('/settings/interface')} />
             <SettingsRow title={t('audio')} onPress={() => router.push('/settings/audio')} />
+            <SettingsRow title={t('headsetBluetoothSpeakers')} onPress={() => router.push('/settings/headset')} />
+            <SettingsRow title={t('homeScreenWidgets')} onPress={() => router.push('/settings/widgets')} />
           </>
         )}
       </ScrollView>

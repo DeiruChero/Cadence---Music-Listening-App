@@ -11,7 +11,9 @@
       "icon": "./assets/expo.icon",
       "supportsTablet": true,
       "infoPlist": {
-        "UIBackgroundModes": ["audio"],
+        "UIBackgroundModes": [
+          "audio"
+        ],
         "NSAppleMusicUsageDescription": "Cadence needs access to your music library to play songs stored on this device.",
         "NSPhotoLibraryUsageDescription": "Cadence uses album artwork stored with your local music files."
       }
@@ -73,7 +75,9 @@
         {
           "photosPermission": false,
           "savePhotosPermission": false,
-          "granularPermissions": ["audio"]
+          "granularPermissions": [
+            "audio"
+          ]
         }
       ],
       [
@@ -85,7 +89,33 @@
         }
       ],
       "./plugins/withShortNativePaths",
-      "./plugins/withAndroidGradleRepos"
+      "./plugins/withAndroidGradleRepos",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "CadenceSimple",
+              "displayName": "Cadence Simple",
+              "description": "Play, pause, and skip the current song.",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2 }
+            },
+            {
+              "name": "CadenceAdvanced",
+              "displayName": "Cadence Advanced",
+              "description": "Playback controls with optional seek, playlist, and favourite buttons.",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 3 }
+            },
+            {
+              "name": "CadenceQueue",
+              "displayName": "Cadence Queue",
+              "description": "Current queue with playback controls.",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 3 }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

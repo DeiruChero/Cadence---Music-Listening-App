@@ -212,6 +212,7 @@ class MusicLibraryModule : Module() {
 
   @JS
   fun getPlaybackEnvironment(): PlaybackEnvironmentRecord {
+    HeadsetBridge.start(androidContext)
     val audio = androidContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
     val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
@@ -264,6 +265,17 @@ class MusicLibraryModule : Module() {
 
   @JS
   fun getAudioOutputs(): String = listAudioOutputs(androidContext)
+
+  @JS
+  fun startHeadsetMonitor() {
+    HeadsetBridge.start(androidContext)
+  }
+
+  @JS
+  fun consumeHeadsetAction(): String {
+    HeadsetBridge.start(androidContext)
+    return HeadsetBridge.consume()
+  }
 
   @JS
   fun attachEqualizer(sessionId: Int): String {

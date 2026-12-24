@@ -1,6 +1,7 @@
 import { Platform, ToastAndroid } from 'react-native';
 
 import MusicLibrary from '../../../modules/music-library';
+import type { HeadsetPressAction } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
 import { fadeEngineVolume, getPlaylist, setEngineVolume } from './audioEngine';
@@ -13,8 +14,13 @@ type Environment = {
 
 let monitor: ReturnType<typeof setInterval> | null = null;
 let pausedForMute = false;
+let pausedByDisconnect = false;
 let wasInCall = false;
 let fading = false;
+let lastBluetooth = false;
+let lastWired = false;
+let outputsReady = false;
+let blockAutoplayUntil = 0;
 
 function readEnvironment(): Environment | null {
   try {
@@ -83,15 +89,87 @@ export async function pausePlayback(): Promise<void> {
   setEngineVolume(targetVolume(readEnvironment()));
 }
 
+type OutputState = {
+  bluetooth: boolean;
+  wired: boolean;
+};
+
+function readOutputs(): OutputState | null {
+  try {
+    const raw = MusicLibrary?.getAudioOutputs?.();
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as { outputs?: { id: string; connected: boolean }[] };
+    const connected = new Set((parsed.outputs ?? []).filter((item) => item.connected).map((item) => item.id));
+    return {
+      bluetooth: connected.has('bluetooth'),
+      wired: connected.has('headset') || connected.has('usb'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function runPressAction(action: HeadsetPressAction, handlers: { next: () => void; previous: () => void }) {
+  if (action === 'next') {
+    handlers.next();
+  } else if (action === 'previous') {
+    handlers.previous();
+  }
+}
+
+function shouldResume(enabled: boolean, onlyIfDisconnectedPause: boolean): boolean {
+  if (!enabled) {
+    return false;
+  }
+  return !onlyIfDisconnectedPause || pausedByDisconnect;
+}
+
 export function startPlaybackMonitor(handlers: {
   isPlaying: () => boolean;
   pause: () => void;
   resume: () => void;
+  next: () => void;
+  previous: () => void;
+  seekBy: (deltaMs: number) => void;
 }): void {
   if (monitor) {
     return;
   }
+  try {
+    MusicLibrary?.startHeadsetMonitor?.();
+  } catch {
+    // Headset monitoring is available after the native build includes it.
+  }
   monitor = setInterval(() => {
+    const headsetAction = MusicLibrary?.consumeHeadsetAction?.() ?? '';
+    if (headsetAction === 'noisy') {
+      const settings = useSettingsStore.getState();
+      if (settings.pauseWhenDisconnected && handlers.isPlaying()) {
+        pausedByDisconnect = true;
+        handlers.pause();
+      }
+    } else if (headsetAction === 'playPause') {
+      if (handlers.isPlaying()) {
+        handlers.pause();
+      } else {
+        handlers.resume();
+      }
+    } else if (headsetAction === 'double') {
+      runPressAction(useSettingsStore.getState().headsetDoublePress, handlers);
+    } else if (headsetAction === 'triple') {
+      runPressAction(useSettingsStore.getState().headsetTriplePress, handlers);
+    } else if (headsetAction === 'next') {
+      handlers.next();
+    } else if (headsetAction === 'previous') {
+      handlers.previous();
+    } else if (headsetAction === 'fastForward') {
+      handlers.seekBy(10000);
+    } else if (headsetAction === 'rewind') {
+      handlers.seekBy(-10000);
+    }
+
     const settings = useSettingsStore.getState();
     const env = readEnvironment();
     if (!env) {
@@ -121,5 +199,42 @@ export function startPlaybackMonitor(handlers: {
       }
     }
     wasInCall = env.inCall;
+
+    const outputs = readOutputs();
+    if (outputs) {
+      const settings = useSettingsStore.getState();
+      if (!outputsReady) {
+        lastBluetooth = outputs.bluetooth;
+        lastWired = outputs.wired;
+        outputsReady = true;
+      } else {
+        const bluetoothConnected = outputs.bluetooth && !lastBluetooth;
+        const wiredConnected = outputs.wired && !lastWired;
+        const disconnected =
+          (lastBluetooth && !outputs.bluetooth) || (lastWired && !outputs.wired);
+        if (disconnected && settings.pauseWhenDisconnected && handlers.isPlaying()) {
+          pausedByDisconnect = true;
+          handlers.pause();
+        }
+        if (bluetoothConnected || wiredConnected) {
+          const resumeEnabled = bluetoothConnected
+            ? settings.resumeOnBluetoothConnect
+            : settings.resumeOnWiredConnect;
+          if (shouldResume(resumeEnabled, settings.resumeOnlyIfPausedByDisconnect) && !handlers.isPlaying()) {
+            pausedByDisconnect = false;
+            handlers.resume();
+          } else if (settings.preventUnwantedAutoplay && !handlers.isPlaying()) {
+            blockAutoplayUntil = Date.now() + 2000;
+          }
+        }
+        lastBluetooth = outputs.bluetooth;
+        lastWired = outputs.wired;
+      }
+      if (blockAutoplayUntil > Date.now() && handlers.isPlaying() && !pausedByDisconnect) {
+        handlers.pause();
+      } else if (blockAutoplayUntil <= Date.now()) {
+        blockAutoplayUntil = 0;
+      }
+    }
   }, 400);
 }
