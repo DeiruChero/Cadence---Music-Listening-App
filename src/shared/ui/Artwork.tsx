@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { loadTrackArtwork } from '@/features/library/artwork';
+import { artworkRevision, loadTrackArtwork, subscribeArtwork } from '@/features/library/artwork';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 
 type Props = {
@@ -22,6 +22,9 @@ export function Artwork({ uri, trackId, size, radius = 10 }: Props) {
     setResolved(null);
   }
   const resolved = trackId ? resolvedState : (uri ?? null);
+  const [revision, setRevision] = useState(artworkRevision);
+
+  useEffect(() => subscribeArtwork(() => setRevision(artworkRevision())), []);
 
   useEffect(() => {
     if (!trackId) {
@@ -36,7 +39,7 @@ export function Artwork({ uri, trackId, size, radius = 10 }: Props) {
     return () => {
       alive = false;
     };
-  }, [trackId, uri]);
+  }, [trackId, uri, revision]);
 
   return (
     <View style={[styles.wrap, { width: size, height: size, borderRadius: radius, backgroundColor: colors.card }]}>
@@ -44,7 +47,7 @@ export function Artwork({ uri, trackId, size, radius = 10 }: Props) {
         <Image
           recyclingKey={trackId ?? resolved}
           cachePolicy="memory-disk"
-          source={{ uri: resolved, cacheKey: trackId ? `track-${trackId}` : resolved }}
+          source={{ uri: resolved, cacheKey: trackId ? `track-${trackId}-${revision}` : resolved }}
           style={{ width: size, height: size, borderRadius: radius }}
           contentFit="cover"
           transition={120}

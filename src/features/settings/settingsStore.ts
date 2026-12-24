@@ -4,6 +4,7 @@ import { DEFAULT_TAB_ORDER, TAB_ORDER_REVISION, normalizeTabOrder, swapNowPlayin
 import { getSetting, setSetting } from '@/core/db/libraryRepo';
 import type {
   AccentColorId,
+  AlbumArtTapAction,
   AppSettings,
   LanguageId,
   TabId,
@@ -29,6 +30,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   blockPlaybackAtZeroVolume: false,
   pauseWhenMuted: true,
   resumeWhenUnmuted: true,
+  albumArtTap: 'nothing',
 };
 
 type SettingsState = AppSettings & {
@@ -49,6 +51,7 @@ type SettingsState = AppSettings & {
   setBlockPlaybackAtZeroVolume: (blockPlaybackAtZeroVolume: boolean) => Promise<void>;
   setPauseWhenMuted: (pauseWhenMuted: boolean) => Promise<void>;
   setResumeWhenUnmuted: (resumeWhenUnmuted: boolean) => Promise<void>;
+  setAlbumArtTap: (albumArtTap: AlbumArtTapAction) => Promise<void>;
 };
 
 async function persist(settings: AppSettings) {
@@ -74,6 +77,7 @@ function mergeSettings(parsed: Partial<AppSettings> | null): AppSettings {
     audioFocusLevel: clampLevel(parsed?.audioFocusLevel),
     fadeInMs: Math.max(0, parsed?.fadeInMs ?? 0),
     fadeOutMs: Math.max(0, parsed?.fadeOutMs ?? 0),
+    albumArtTap: parsed?.albumArtTap ?? 'nothing',
   };
 }
 
@@ -178,6 +182,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ resumeWhenUnmuted });
     await persist(next);
   },
+  setAlbumArtTap: async (albumArtTap) => {
+    const next = { ...pickSettings(get()), albumArtTap };
+    set({ albumArtTap });
+    await persist(next);
+  },
 }));
 
 function pickSettings(state: SettingsState): AppSettings {
@@ -199,5 +208,6 @@ function pickSettings(state: SettingsState): AppSettings {
     blockPlaybackAtZeroVolume: state.blockPlaybackAtZeroVolume,
     pauseWhenMuted: state.pauseWhenMuted,
     resumeWhenUnmuted: state.resumeWhenUnmuted,
+    albumArtTap: state.albumArtTap ?? 'nothing',
   };
 }

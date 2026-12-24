@@ -133,6 +133,8 @@ export type PlaybackQueue = {
   trackIds: string[];
 };
 
+export type AlbumArtTapAction = 'nothing' | 'lyrics' | 'viewArt' | 'playPause';
+
 export type AppSettings = {
   theme: ThemePreference;
   accentColor: AccentColorId;
@@ -151,4 +153,5 @@ export type AppSettings = {
   blockPlaybackAtZeroVolume: boolean;
   pauseWhenMuted: boolean;
   resumeWhenUnmuted: boolean;
+  albumArtTap: AlbumArtTapAction;
 };

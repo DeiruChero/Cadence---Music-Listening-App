@@ -1,25 +1,45 @@
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import type { Track } from '@/core/types';
+import type { AlbumArtTapAction, Track } from '@/core/types';
+import { forgetTrackArtwork, loadTrackArtwork } from '@/features/library/artwork';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
+import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { Artwork } from '@/shared/ui/Artwork';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PlaylistPicker } from '@/shared/ui/PlaylistPicker';
+import MusicLibrary from '../../../modules/music-library';
 
 import { SeekBar } from './SeekBar';
 
+const TAP_OPTIONS: { id: AlbumArtTapAction; label: string }[] = [
+  { id: 'nothing', label: 'Do nothing' },
+  { id: 'lyrics', label: 'Show lyrics' },
+  { id: 'viewArt', label: 'View album art' },
+  { id: 'playPause', label: 'Play or Pause' },
+];
+
 export function NowPlayingPane() {
   const { colors, onAccent } = useAppTheme();
+  const { width, height } = useWindowDimensions();
+  const viewerSize = Math.floor(Math.min(width - 32, height - 160));
   const player = usePlayerStore();
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
+  const albumArtTap = useSettingsStore((state) => state.albumArtTap);
+  const setAlbumArtTap = useSettingsStore((state) => state.setAlbumArtTap);
   const track = player.tracks[player.currentIndex];
   const favorite = useLibraryStore((state) => (track ? state.favoriteIds.has(track.id) : false));
   const [artSize, setArtSize] = useState(0);
   const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tapMenuOpen, setTapMenuOpen] = useState(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [lyrics, setLyrics] = useState<string | null>(null);
 
   if (!track) {
     return (
@@ -31,13 +51,55 @@ export function NowPlayingPane() {
     );
   }
 
+  const showLyrics = async () => {
+    const text = (await MusicLibrary?.getTrackLyrics?.(track.id)) ?? null;
+    setLyrics(text?.trim() ? text : 'No lyrics found in this song.');
+  };
+
+  const onArtTap = () => {
+    if (albumArtTap === 'lyrics') void showLyrics();
+    if (albumArtTap === 'viewArt') setViewerOpen(true);
+    if (albumArtTap === 'playPause') player.togglePlay();
+  };
+
+  const changeArt = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    const uri = result.canceled ? null : result.assets[0]?.uri;
+    if (!uri) return;
+    const saved = await MusicLibrary?.setCustomArtwork?.(track.id, uri);
+    if (!saved) {
+      Alert.alert('Could not change album art');
+      return;
+    }
+    forgetTrackArtwork(track.id);
+  };
+
+  const saveArt = async () => {
+    const uri = await loadTrackArtwork(track.id, track.artworkUri);
+    if (!uri) {
+      Alert.alert('No album art to save');
+      return;
+    }
+    const saved = await MusicLibrary?.saveImageToGallery?.(uri);
+    Alert.alert(saved ? 'Saved to gallery' : 'Could not save album art');
+  };
+
   return (
     <View style={styles.wrap}>
-      <Text numberOfLines={1} style={[styles.queueName, { color: colors.muted }]}>{player.queueName}</Text>
+      <View style={styles.topRow}>
+        <Text numberOfLines={1} style={[styles.queueName, { color: colors.muted }]}>{player.queueName}</Text>
+        <Pressable onPress={() => router.push('/equalizer')} hitSlop={8} accessibilityLabel="Equalizer">
+          <Ionicons name="options-outline" size={22} color={colors.text} />
+        </Pressable>
+      </View>
       <View
         style={styles.artArea}
         onLayout={({ nativeEvent: { layout } }) => setArtSize(Math.floor(Math.min(layout.width, layout.height, 360)))}>
-        {artSize > 40 ? <Artwork uri={track.artworkUri} trackId={track.id} size={artSize} radius={24} /> : null}
+        {artSize > 40 ? (
+          <Pressable onPress={onArtTap} onLongPress={() => setMenuOpen(true)} delayLongPress={280}>
+            <Artwork uri={track.artworkUri} trackId={track.id} size={artSize} radius={24} />
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.meta}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>{track.title}</Text>
@@ -91,6 +153,81 @@ export function NowPlayingPane() {
         </View>
       </View>
       {pickerTrack ? <PlaylistPicker tracks={[pickerTrack]} onClose={() => setPickerTrack(null)} /> : null}
+
+      <Modal transparent animationType="fade" visible={menuOpen} onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setMenuOpen(false)}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                setViewerOpen(true);
+              }}
+              style={styles.sheetRow}>
+              <Text style={{ color: colors.text, fontSize: 16 }}>View album art</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                void changeArt();
+              }}
+              style={styles.sheetRow}>
+              <Text style={{ color: colors.text, fontSize: 16 }}>Change album art</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                setTapMenuOpen(true);
+              }}
+              style={styles.sheetRow}>
+              <Text style={{ color: colors.text, fontSize: 16 }}>When I tap on Album art...</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal transparent animationType="fade" visible={tapMenuOpen} onRequestClose={() => setTapMenuOpen(false)}>
+        <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setTapMenuOpen(false)}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+            {TAP_OPTIONS.map((option) => (
+              <Pressable
+                key={option.id}
+                onPress={() => {
+                  void setAlbumArtTap(option.id);
+                  setTapMenuOpen(false);
+                }}
+                style={styles.sheetRow}>
+                <Text style={{ color: albumArtTap === option.id ? colors.accent : colors.text, fontSize: 16 }}>{option.label}</Text>
+                {albumArtTap === option.id ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={viewerOpen} animationType="fade" onRequestClose={() => setViewerOpen(false)}>
+        <View style={[styles.viewer, { backgroundColor: '#000' }]}>
+          <Artwork uri={track.artworkUri} trackId={track.id} size={viewerSize} radius={0} />
+          <View style={styles.viewerActions}>
+            <Pressable onPress={() => void saveArt()} style={[styles.chip, { backgroundColor: colors.accent }]}>
+              <Text style={{ color: onAccent, fontWeight: '800' }}>Save to gallery</Text>
+            </Pressable>
+            <Pressable onPress={() => setViewerOpen(false)} style={[styles.chip, { backgroundColor: colors.card }]}>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal transparent animationType="fade" visible={lyrics != null} onRequestClose={() => setLyrics(null)}>
+        <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setLyrics(null)}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface, maxHeight: '70%' }]}>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>Lyrics</Text>
+            <ScrollView>
+              <Text style={{ color: colors.text, lineHeight: 22 }}>{lyrics}</Text>
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -104,6 +241,12 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: 'hidden',
   },
+  topRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   artArea: {
     flex: 1,
     minHeight: 0,
@@ -112,6 +255,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   queueName: {
+    flex: 1,
     fontSize: 12,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -162,4 +306,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  backdrop: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { padding: 16, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 4 },
+  sheetRow: { paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sheetTitle: { fontSize: 18, fontWeight: '800', marginBottom: 8 },
+  viewer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
+  viewerActions: { flexDirection: 'row', gap: 12 },
+  chip: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
 });

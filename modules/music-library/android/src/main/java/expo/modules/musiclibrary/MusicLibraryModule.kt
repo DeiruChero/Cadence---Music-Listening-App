@@ -51,6 +51,7 @@ data class PlaybackEnvironmentRecord(
 
 @ExpoModule("MusicLibrary")
 class MusicLibraryModule : Module() {
+  private val effects = AudioEffectsController()
   @JS
   suspend fun getAudioTracks(): List<AudioTrackRecord> = withContext(Dispatchers.IO) {
     val resolver = androidContext.contentResolver
@@ -174,6 +175,10 @@ class MusicLibraryModule : Module() {
   @JS
   suspend fun getTrackArtwork(trackId: String): String? = withContext(Dispatchers.IO) {
     val id = trackId.toLongOrNull() ?: return@withContext null
+    val custom = customArtworkFile(androidContext, trackId)
+    if (custom.exists() && custom.length() > 0L) {
+      return@withContext Uri.fromFile(custom).toString()
+    }
     val cache = File(androidContext.cacheDir, "track-art-$id.jpg")
     if (cache.exists() && cache.length() > 0L) {
       return@withContext Uri.fromFile(cache).toString()
@@ -217,6 +222,62 @@ class MusicLibraryModule : Module() {
       mode == AudioManager.MODE_IN_COMMUNICATION ||
       mode == AudioManager.MODE_RINGTONE
     return PlaybackEnvironmentRecord(volume, maxVolume, muted, inCall)
+  }
+
+  @JS
+  suspend fun getTrackLyrics(trackId: String): String? = withContext(Dispatchers.IO) {
+    val id = trackId.toLongOrNull() ?: return@withContext null
+    val collection: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    } else {
+      MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    }
+    readTrackLyrics(androidContext, ContentUris.withAppendedId(collection, id))
+  }
+
+  @JS
+  suspend fun setCustomArtwork(trackId: String, sourceUri: String): String? = withContext(Dispatchers.IO) {
+    try {
+      val destination = customArtworkFile(androidContext, trackId)
+      openSourceStream(androidContext, sourceUri)?.use { input ->
+        destination.outputStream().use { output -> input.copyTo(output) }
+      } ?: return@withContext null
+      Uri.fromFile(destination).toString()
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  @JS
+  fun clearCustomArtwork(trackId: String) {
+    customArtworkFile(androidContext, trackId).delete()
+  }
+
+  @JS
+  suspend fun saveImageToGallery(sourceUri: String): Boolean = withContext(Dispatchers.IO) {
+    writeImageToGallery(androidContext, sourceUri)
+  }
+
+  @JS
+  fun getAudioOutputs(): String = listAudioOutputs(androidContext)
+
+  @JS
+  fun attachEqualizer(sessionId: Int): String {
+    return try {
+      effects.attach(sessionId)
+      effects.describe()
+    } catch (_: Exception) {
+      """{"ready":false}"""
+    }
+  }
+
+  @JS
+  fun applyEqualizer(configJson: String) {
+    try {
+      effects.apply(configJson)
+    } catch (_: Exception) {
+      // A device may reject an effect while another app owns the session.
+    }
   }
 
   @JS

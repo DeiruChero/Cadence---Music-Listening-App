@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { getDatabase } from '@/core/db/client';
 import { useLibraryStore } from '@/features/library/libraryStore';
+import { useEqualizerStore } from '@/features/player/equalizerStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
@@ -22,6 +23,7 @@ export default function RootLayout() {
   const bootstrapLibrary = useLibraryStore((state) => state.bootstrap);
   const libraryReady = useLibraryStore((state) => state.ready);
   const initializePlayer = usePlayerStore((state) => state.initialize);
+  const hydrateEqualizer = useEqualizerStore((state) => state.hydrate);
   const { colors, scheme } = useAppTheme();
   const { t } = useI18n();
 
@@ -44,11 +46,12 @@ export default function RootLayout() {
       try {
         await bootstrapLibrary();
         await initializePlayer();
+        await hydrateEqualizer();
       } finally {
         await SplashScreen.hideAsync();
       }
     })();
-  }, [bootstrapLibrary, initializePlayer, settingsHydrated]);
+  }, [bootstrapLibrary, hydrateEqualizer, initializePlayer, settingsHydrated]);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.bg);

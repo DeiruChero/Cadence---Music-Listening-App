@@ -14,11 +14,37 @@ import { useSettingsStore } from '@/features/settings/settingsStore';
 
 type AudioNative = {
   setIgnoreTransientAudioFocusLoss?: (ignore: boolean) => void;
+  setChannelMix?: (enabled: boolean, mono: boolean, balance: number) => void;
 };
+
+export function setChannelMix(enabled: boolean, mono: boolean, balance: number): void {
+  try {
+    requireNativeModule<AudioNative>('ExpoAudio').setChannelMix?.(enabled, mono, balance);
+  } catch {
+    // Channel mixing is available after the native audio patch is rebuilt.
+  }
+}
 
 type GaplessPlaylist = AudioPlaylist & {
   setGaplessPlayback?: (enabled: boolean) => void;
+  getAudioSessionId?: () => number;
 };
+
+let outputGain = 1;
+let lastVolume = 1;
+
+export function setOutputGain(gain: number): void {
+  outputGain = Math.min(Math.max(gain, 0), 1);
+  setEngineVolume(lastVolume);
+}
+
+export function getAudioSessionId(): number {
+  try {
+    return (getPlaylist() as GaplessPlaylist).getAudioSessionId?.() ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 let playlist: AudioPlaylist | null = null;
 const artworkCache = new Map<string, string>();
@@ -103,7 +129,8 @@ export function loadPlaylist(tracks: Track[], startIndex: number, repeatMode: Re
 }
 
 export function setEngineVolume(volume: number): void {
-  getPlaylist().volume = Math.min(Math.max(volume, 0), 1);
+  lastVolume = Math.min(Math.max(volume, 0), 1);
+  getPlaylist().volume = lastVolume * outputGain;
 }
 
 export async function fadeEngineVolume(from: number, to: number, durationMs: number): Promise<void> {

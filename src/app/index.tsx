@@ -141,17 +141,16 @@ export default function HomeScreen() {
 
   const tabs = (
     <View style={styles.tabs}>
-      {tabHint ? (
-        <View style={[styles.hint, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>{t(tabHint)}</Text>
-        </View>
-      ) : null}
       {tabOrder.map((id) => (
         <TabButton
           key={id}
           id={id}
           active={id === section}
           label={t(id)}
+          hint={tabHint === id}
+          hintBackground={colors.surface}
+          hintBorder={colors.border}
+          hintColor={colors.text}
           accent={colors.accent}
           card={colors.card}
           iconColor={id === section ? onAccent : colors.text}
@@ -221,6 +220,10 @@ function TabButton({
   id,
   active,
   label,
+  hint,
+  hintBackground,
+  hintBorder,
+  hintColor,
   accent,
   card,
   iconColor,
@@ -230,6 +233,10 @@ function TabButton({
   id: TabId;
   active: boolean;
   label: string;
+  hint: boolean;
+  hintBackground: string;
+  hintBorder: string;
+  hintColor: string;
   accent: string;
   card: string;
   iconColor: string;
@@ -248,6 +255,13 @@ function TabButton({
       onPressOut={() => scale.set(withSpring(1, { damping: 12, stiffness: 220 }))}
       accessibilityLabel={label}
       style={styles.tabSlot}>
+      {hint ? (
+        <View pointerEvents="none" style={styles.hintAnchor}>
+          <View style={[styles.hint, { backgroundColor: hintBackground, borderColor: hintBorder }]}>
+            <Text numberOfLines={1} style={{ color: hintColor, fontWeight: '700' }}>{label}</Text>
+          </View>
+        </View>
+      ) : null}
       <Animated.View style={[styles.tab, { backgroundColor: active ? accent : card }, animatedStyle]}>
         <Ionicons name={TAB_ICONS[id]} size={20} color={iconColor} />
       </Animated.View>
@@ -273,20 +287,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 6,
     paddingVertical: 8,
+    overflow: 'visible',
+    zIndex: 3,
+  },
+  hintAnchor: {
+    position: 'absolute',
+    bottom: 46,
+    left: -48,
+    right: -48,
+    alignItems: 'center',
+    zIndex: 5,
   },
   hint: {
-    position: 'absolute',
-    alignSelf: 'center',
-    top: -28,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    zIndex: 2,
   },
   tabSlot: {
     flex: 1,
     alignItems: 'center',
+    overflow: 'visible',
   },
   tab: {
     width: '92%',

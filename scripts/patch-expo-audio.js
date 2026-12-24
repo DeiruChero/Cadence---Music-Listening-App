@@ -2,11 +2,82 @@
 const fs = require('fs');
 const path = require('path');
 
-const file = path.join(
+const audioDir = path.join(
   __dirname,
   '..',
-  'node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt'
+  'node_modules/expo-audio/android/src/main/java/expo/modules/audio'
 );
+const file = path.join(audioDir, 'AudioModule.kt');
+const playlistFile = path.join(audioDir, 'AudioPlaylist.kt');
+const mixFile = path.join(audioDir, 'CadenceChannelMix.kt');
+
+fs.writeFileSync(
+  mixFile,
+  `package expo.modules.audio
+
+import android.content.Context
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+
+@UnstableApi
+object CadenceChannelMix {
+  private val mixer = ChannelMixingAudioProcessor()
+
+  init {
+    apply(false, false, 0)
+  }
+
+  @Synchronized
+  fun apply(enabled: Boolean, mono: Boolean, balance: Int) {
+    val shift = balance.coerceIn(-10, 10)
+    val left = if (!enabled) 1f else if (shift > 0) (10 - shift) / 10f else 1f
+    val right = if (!enabled) 1f else if (shift < 0) (10 + shift) / 10f else 1f
+    val coefficients = if (enabled && mono) {
+      floatArrayOf(0.5f * left, 0.5f * left, 0.5f * right, 0.5f * right)
+    } else {
+      floatArrayOf(left, 0f, 0f, right)
+    }
+    mixer.putChannelMixingMatrix(ChannelMixingMatrix(2, 2, coefficients))
+  }
+
+  fun renderersFactory(context: Context): DefaultRenderersFactory {
+    return object : DefaultRenderersFactory(context) {
+      override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioTrackPlaybackParams: Boolean,
+      ): AudioSink {
+        return DefaultAudioSink.Builder(context)
+          .setEnableFloatOutput(enableFloatOutput)
+          .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+          .setAudioProcessors(arrayOf<AudioProcessor>(mixer))
+          .build()
+      }
+    }
+  }
+}
+`
+);
+
+let playlistSource = fs.readFileSync(playlistFile, 'utf8');
+if (!playlistSource.includes('CadenceChannelMix.renderersFactory')) {
+  const playlistAnchor = `  player = ExoPlayer.Builder(context)
+    .setLooper(context.mainLooper)`;
+  if (!playlistSource.includes(playlistAnchor)) {
+    throw new Error('patch-expo-audio: could not find the playlist player builder.');
+  }
+  playlistSource = playlistSource.replace(
+    playlistAnchor,
+    `  player = ExoPlayer.Builder(context, CadenceChannelMix.renderersFactory(context))
+    .setLooper(context.mainLooper)`
+  );
+  fs.writeFileSync(playlistFile, playlistSource);
+}
 
 let source = fs.readFileSync(file, 'utf8');
 
@@ -30,6 +101,26 @@ insertBefore(
             pitch.coerceIn(0.5f, 2.0f)
           )
         }
+      }
+
+`
+);
+
+insertBefore(
+  'Function("setChannelMix")',
+  '    AsyncFunction("setAudioModeAsync")',
+  `    Function("setChannelMix") { enabled: Boolean, mono: Boolean, balance: Int ->
+      CadenceChannelMix.apply(enabled, mono, balance)
+    }
+
+`
+);
+
+insertBefore(
+  'Function("getAudioSessionId")',
+  '      Function("clear") { playlist: AudioPlaylist ->',
+  `      Function("getAudioSessionId") { playlist: AudioPlaylist ->
+        playlist.ref.audioSessionId
       }
 
 `

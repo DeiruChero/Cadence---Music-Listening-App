@@ -76,6 +76,14 @@
           "granularPermissions": ["audio"]
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cadence uses a photo you choose as album art.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "./plugins/withShortNativePaths",
       "./plugins/withAndroidGradleRepos"
     ],

@@ -8,6 +8,8 @@ import type { QueueSourceType, RepeatMode, Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
+import { useEqualizerStore } from './equalizerStore';
+
 import {
   applyGaplessPlayback,
   applySpeedAndPitch,
@@ -108,6 +110,7 @@ function rebuildPlaylist(tracks: Track[], index: number, repeatMode: RepeatMode,
 }
 
 let errorStreak = 0;
+let equalizerArmed = false;
 
 function schedulePersist(get: () => PlayerState) {
   if (persistTimer) {
@@ -188,6 +191,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           if (!error) {
             if (status.playing) {
               errorStreak = 0;
+              if (!equalizerArmed) {
+                equalizerArmed = true;
+                useEqualizerStore.getState().syncEngine();
+              }
+            } else {
+              equalizerArmed = false;
             }
             get().syncFromEngine();
             return;
@@ -209,6 +218,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           const state = get();
           const track = state.tracks[currentIndex];
           set({ currentIndex, positionMs: 0, durationMs: track?.durationMs ?? 0 });
+          useEqualizerStore.getState().syncEngine();
           if (track && track.id !== lastCountedTrackId) {
             lastCountedTrackId = track.id;
             void markTrackPlayed(track.id).then(() => useLibraryStore.getState().refresh());
