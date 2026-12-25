@@ -10,6 +10,7 @@ const audioDir = path.join(
 const file = path.join(audioDir, 'AudioModule.kt');
 const playlistFile = path.join(audioDir, 'AudioPlaylist.kt');
 const mixFile = path.join(audioDir, 'CadenceChannelMix.kt');
+const sessionCallbackFile = path.join(audioDir, 'service', 'AudioMediaSessionCallback.kt');
 
 fs.writeFileSync(
   mixFile,
@@ -183,3 +184,45 @@ ${focusGuard}      when (focusChange) {`
 }
 
 fs.writeFileSync(file, source);
+
+let callbackSource = fs.readFileSync(sessionCallbackFile, 'utf8');
+if (!callbackSource.includes('fun onMediaButtonEvent')) {
+  if (!callbackSource.includes('import android.content.Intent')) {
+    callbackSource = callbackSource.replace(
+      'import android.os.Bundle',
+      'import android.content.Intent\nimport android.os.Bundle\nimport android.view.KeyEvent'
+    );
+  }
+  const callbackAnchor = 'class AudioMediaSessionCallback(\n  private val service: AudioControlsService\n) : MediaSession.Callback {';
+  if (!callbackSource.includes(callbackAnchor)) {
+    throw new Error('patch-expo-audio: could not find the media session callback.');
+  }
+  callbackSource = callbackSource.replace(
+    callbackAnchor,
+    `${callbackAnchor}
+  override fun onMediaButtonEvent(
+    session: MediaSession,
+    controller: MediaSession.ControllerInfo,
+    intent: Intent
+  ): Boolean {
+    val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
+    val hook = event?.keyCode == KeyEvent.KEYCODE_HEADSETHOOK ||
+      event?.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+      event?.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY ||
+      event?.keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE
+    if (!hook) {
+      return super.onMediaButtonEvent(session, controller, intent)
+    }
+    return try {
+      val bridge = Class.forName("expo.modules.musiclibrary.HeadsetBridge")
+      val instance = bridge.getField("INSTANCE").get(null)
+      bridge.getMethod("handleExternalButton", android.content.Context::class.java, Intent::class.java)
+        .invoke(instance, service, intent) as Boolean
+    } catch (_: Exception) {
+      super.onMediaButtonEvent(session, controller, intent)
+    }
+  }
+`
+  );
+  fs.writeFileSync(sessionCallbackFile, callbackSource);
+}

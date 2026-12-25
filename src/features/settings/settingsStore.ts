@@ -8,6 +8,7 @@ import type {
   AppSettings,
   HeadsetPressAction,
   LanguageId,
+  LockScreenBackground,
   TabId,
   TabPosition,
   ThemePreference,
@@ -46,6 +47,17 @@ const DEFAULT_SETTINGS: AppSettings = {
   widgetSimple: { albumArt: true, addToPlaylists: false, favorite: false, seekButtons: false },
   widgetAdvanced: { albumArt: true, addToPlaylists: true, favorite: true, seekButtons: false },
   widgetQueue: { albumArt: true, addToPlaylists: true, favorite: true, seekButtons: false },
+  lockScreenEnabled: false,
+  lockScreenBackground: 'album',
+  lockScreenWallpaperUri: null,
+  lockScreenSwipeTracks: false,
+  lockScreenShowQueueLyrics: true,
+  lockScreenSeekButtons: true,
+  lockScreenPlaylistInsteadOfClose: true,
+  lockScreenHideIfPaused: true,
+  lockScreenHideIfUnlocked: true,
+  lockScreenKeepAwake: false,
+  lockScreenLyricsKeepAwake: true,
 };
 
 type SettingsState = AppSettings & {
@@ -77,6 +89,19 @@ type SettingsState = AppSettings & {
   setWidgetTheme: (value: WidgetThemePreference) => Promise<void>;
   setWidgetTransparency: (value: number) => Promise<void>;
   setWidgetControls: (kind: 'widgetSimple' | 'widgetAdvanced' | 'widgetQueue', value: WidgetControls) => Promise<void>;
+  setLockScreen: (patch: Partial<Pick<AppSettings,
+    | 'lockScreenEnabled'
+    | 'lockScreenBackground'
+    | 'lockScreenWallpaperUri'
+    | 'lockScreenSwipeTracks'
+    | 'lockScreenShowQueueLyrics'
+    | 'lockScreenSeekButtons'
+    | 'lockScreenPlaylistInsteadOfClose'
+    | 'lockScreenHideIfPaused'
+    | 'lockScreenHideIfUnlocked'
+    | 'lockScreenKeepAwake'
+    | 'lockScreenLyricsKeepAwake'
+  >>) => Promise<void>;
 };
 
 async function persist(settings: AppSettings) {
@@ -115,7 +140,22 @@ function mergeSettings(parsed: Partial<AppSettings> | null): AppSettings {
     widgetSimple: widgetControls(parsed?.widgetSimple, DEFAULT_SETTINGS.widgetSimple),
     widgetAdvanced: widgetControls(parsed?.widgetAdvanced, DEFAULT_SETTINGS.widgetAdvanced),
     widgetQueue: widgetControls(parsed?.widgetQueue, DEFAULT_SETTINGS.widgetQueue),
+    lockScreenEnabled: parsed?.lockScreenEnabled ?? false,
+    lockScreenBackground: lockScreenBackground(parsed?.lockScreenBackground),
+    lockScreenWallpaperUri: parsed?.lockScreenWallpaperUri ?? null,
+    lockScreenSwipeTracks: parsed?.lockScreenSwipeTracks ?? false,
+    lockScreenShowQueueLyrics: parsed?.lockScreenShowQueueLyrics ?? true,
+    lockScreenSeekButtons: parsed?.lockScreenSeekButtons ?? true,
+    lockScreenPlaylistInsteadOfClose: parsed?.lockScreenPlaylistInsteadOfClose ?? true,
+    lockScreenHideIfPaused: parsed?.lockScreenHideIfPaused ?? true,
+    lockScreenHideIfUnlocked: parsed?.lockScreenHideIfUnlocked ?? true,
+    lockScreenKeepAwake: parsed?.lockScreenKeepAwake ?? false,
+    lockScreenLyricsKeepAwake: parsed?.lockScreenLyricsKeepAwake ?? true,
   };
+}
+
+function lockScreenBackground(value: LockScreenBackground | undefined): LockScreenBackground {
+  return value === 'album' || value === 'amoled' || value === 'wallpaper' ? value : 'album';
 }
 
 function pressAction(value: HeadsetPressAction | undefined, fallback: HeadsetPressAction): HeadsetPressAction {
@@ -278,6 +318,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setWidgetControls: async (kind, value) => {
     await savePatch(get, set, { [kind]: value });
   },
+  setLockScreen: async (patch) => {
+    await savePatch(get, set, patch);
+  },
 }));
 
 async function savePatch(
@@ -322,5 +365,16 @@ function pickSettings(state: SettingsState): AppSettings {
     widgetSimple: state.widgetSimple,
     widgetAdvanced: state.widgetAdvanced,
     widgetQueue: state.widgetQueue,
+    lockScreenEnabled: state.lockScreenEnabled,
+    lockScreenBackground: state.lockScreenBackground,
+    lockScreenWallpaperUri: state.lockScreenWallpaperUri,
+    lockScreenSwipeTracks: state.lockScreenSwipeTracks,
+    lockScreenShowQueueLyrics: state.lockScreenShowQueueLyrics,
+    lockScreenSeekButtons: state.lockScreenSeekButtons,
+    lockScreenPlaylistInsteadOfClose: state.lockScreenPlaylistInsteadOfClose,
+    lockScreenHideIfPaused: state.lockScreenHideIfPaused,
+    lockScreenHideIfUnlocked: state.lockScreenHideIfUnlocked,
+    lockScreenKeepAwake: state.lockScreenKeepAwake,
+    lockScreenLyricsKeepAwake: state.lockScreenLyricsKeepAwake,
   };
 }

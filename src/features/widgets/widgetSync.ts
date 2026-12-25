@@ -92,9 +92,13 @@ export async function refreshWidgets(): Promise<void> {
     return;
   }
   lastKey = key;
-  CadenceSimpleWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetSimple) });
-  CadenceAdvancedWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetAdvanced) });
-  CadenceQueueWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetQueue) });
+  try {
+    CadenceSimpleWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetSimple) });
+    CadenceAdvancedWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetAdvanced) });
+    CadenceQueueWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetQueue) });
+  } catch {
+    lastKey = '';
+  }
 }
 
 function handleWidgetAction(target: string) {

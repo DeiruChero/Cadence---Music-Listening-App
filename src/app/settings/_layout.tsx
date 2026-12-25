@@ -30,6 +30,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="headset-triple" options={{ title: t('headsetTriplePress') }} />
       <Stack.Screen name="widgets" options={{ title: t('homeScreenWidgets') }} />
       <Stack.Screen name="widget-transparency" options={{ title: t('transparency') }} />
+      <Stack.Screen name="lock-screen" options={{ title: t('cadenceLockScreen') }} />
       <Stack.Screen name="audio-focus" options={{ title: t('audioFocus') }} />
       <Stack.Screen name="speed-pitch" options={{ title: t('playSpeedAndPitch') }} />
       <Stack.Screen name="fade-in" options={{ title: t('fadeIn') }} />

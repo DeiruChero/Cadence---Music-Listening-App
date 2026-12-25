@@ -139,6 +139,8 @@ export type HeadsetPressAction = 'nothing' | 'next' | 'previous';
 
 export type WidgetThemePreference = 'light' | 'dark' | 'system' | 'album';
 
+export type LockScreenBackground = 'album' | 'amoled' | 'wallpaper';
+
 export type WidgetControls = {
   albumArt: boolean;
   addToPlaylists: boolean;
@@ -177,4 +179,15 @@ export type AppSettings = {
   widgetSimple: WidgetControls;
   widgetAdvanced: WidgetControls;
   widgetQueue: WidgetControls;
+  lockScreenEnabled: boolean;
+  lockScreenBackground: LockScreenBackground;
+  lockScreenWallpaperUri: string | null;
+  lockScreenSwipeTracks: boolean;
+  lockScreenShowQueueLyrics: boolean;
+  lockScreenSeekButtons: boolean;
+  lockScreenPlaylistInsteadOfClose: boolean;
+  lockScreenHideIfPaused: boolean;
+  lockScreenHideIfUnlocked: boolean;
+  lockScreenKeepAwake: boolean;
+  lockScreenLyricsKeepAwake: boolean;
 };

@@ -10,6 +10,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import expo.modules.v2.legacyAppContext
 import io.github.expo.modules.v2.ExpoModule
 import io.github.expo.modules.v2.JS
 import io.github.expo.modules.v2.Module
@@ -269,12 +270,91 @@ class MusicLibraryModule : Module() {
   @JS
   fun startHeadsetMonitor() {
     HeadsetBridge.start(androidContext)
+    HeadsetBridge.onActionQueued = { emitHeadsetAction() }
+  }
+
+  private fun emitHeadsetAction() {
+    try {
+      val reactContext = legacyAppContext.reactContext ?: return
+      val emitterClass = Class.forName("com.facebook.react.modules.core.DeviceEventManagerModule" + '$' + "RCTDeviceEventEmitter")
+      val emitter = reactContext.javaClass.getMethod("getJSModule", Class::class.java).invoke(reactContext, emitterClass)
+      emitterClass.getMethod("emit", String::class.java, Any::class.java).invoke(emitter, "CadenceHeadsetAction", null)
+    } catch (_: Exception) {
+      // Polling still drains the headset queue if the JS event cannot be delivered.
+    }
   }
 
   @JS
   fun consumeHeadsetAction(): String {
     HeadsetBridge.start(androidContext)
     return HeadsetBridge.consume()
+  }
+
+  @JS
+  fun updateLockScreenState(stateJson: String) {
+    LockScreenBridge.onLaunch = { emitLockScreenLaunch() }
+    LockScreenBridge.onUnlock = { emitDeviceUnlocked() }
+    LockScreenBridge.updateState(androidContext, stateJson)
+  }
+
+  @JS
+  fun consumeLockScreenLaunch(): Boolean {
+    return LockScreenBridge.consumeLaunch()
+  }
+
+  @JS
+  fun ensureLockScreenAccess(): Boolean {
+    val allowed = LockScreenBridge.canLaunchOverLockScreen(androidContext)
+    if (!allowed) {
+      LockScreenBridge.ensureLaunchAccess(androidContext)
+    }
+    return allowed
+  }
+
+  @JS
+  fun isKeyguardLocked(): Boolean {
+    return LockScreenBridge.isKeyguardLocked(androidContext)
+  }
+
+  @JS
+  fun setLockScreenWindow(keepScreenOn: Boolean, overLockScreen: Boolean) {
+    val activity = currentActivity() ?: return
+    LockScreenBridge.applyWindowFlags(activity, keepScreenOn, overLockScreen)
+  }
+
+  @JS
+  fun leaveLockScreen() {
+    LockScreenBridge.cancelLaunchNotification(androidContext)
+    val activity = currentActivity() ?: return
+    LockScreenBridge.applyWindowFlags(activity, false, false)
+  }
+
+  @JS
+  fun dismissLockScreen() {
+    leaveLockScreen()
+    val activity = currentActivity() ?: return
+    activity.runOnUiThread {
+      activity.moveTaskToBack(true)
+    }
+  }
+
+  private fun emitLockScreenLaunch() {
+    emitJsEvent("CadenceLockScreenLaunch")
+  }
+
+  private fun emitDeviceUnlocked() {
+    emitJsEvent("CadenceDeviceUnlocked")
+  }
+
+  private fun emitJsEvent(name: String) {
+    try {
+      val reactContext = legacyAppContext.reactContext ?: return
+      val emitterClass = Class.forName("com.facebook.react.modules.core.DeviceEventManagerModule" + '$' + "RCTDeviceEventEmitter")
+      val emitter = reactContext.javaClass.getMethod("getJSModule", Class::class.java).invoke(reactContext, emitterClass)
+      emitterClass.getMethod("emit", String::class.java, Any::class.java).invoke(emitter, name, null)
+    } catch (_: Exception) {
+      // Polling still opens or closes the lock-screen route if the JS event cannot be delivered.
+    }
   }
 
   @JS
@@ -341,6 +421,10 @@ class MusicLibraryModule : Module() {
     val chooser = Intent.createChooser(send, null)
     chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     androidContext.startActivity(chooser)
+  }
+
+  private fun currentActivity(): android.app.Activity? {
+    return legacyAppContext.currentActivity
   }
 
   private fun readEmbeddedArtwork(trackUri: Uri): ByteArray? {

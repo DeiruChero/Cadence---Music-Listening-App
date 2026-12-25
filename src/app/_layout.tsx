@@ -12,6 +12,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { useEqualizerStore } from '@/features/player/equalizerStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
+import { startLockScreenSync } from '@/features/lockscreen/lockScreenSync';
 import { startWidgetSync } from '@/features/widgets/widgetSync';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
@@ -49,6 +50,7 @@ export default function RootLayout() {
         await initializePlayer();
         await hydrateEqualizer();
         startWidgetSync();
+        startLockScreenSync();
       } finally {
         await SplashScreen.hideAsync();
       }
@@ -99,6 +101,7 @@ export default function RootLayout() {
         <Stack.Screen name="scan" options={{ title: t('scan') }} />
         <Stack.Screen name="help" options={{ headerShown: false }} />
         <Stack.Screen name="widget-playlist" options={{ title: 'Add to playlists', headerShown: false }} />
+        <Stack.Screen name="cadence-lock" options={{ headerShown: false, animation: 'fade' }} />
       </Stack>
     </GestureHandlerRootView>
   );

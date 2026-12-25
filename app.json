@@ -90,6 +90,7 @@
       ],
       "./plugins/withShortNativePaths",
       "./plugins/withAndroidGradleRepos",
+      "./plugins/withCadenceLockScreen",
       [
         "expo-widgets",
         {
@@ -99,19 +100,31 @@
               "name": "CadenceSimple",
               "displayName": "Cadence Simple",
               "description": "Play, pause, and skip the current song.",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2 }
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/CadenceSimpleWidget.tsx"
+              }
             },
             {
               "name": "CadenceAdvanced",
               "displayName": "Cadence Advanced",
               "description": "Playback controls with optional seek, playlist, and favourite buttons.",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 3 }
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 3,
+                "initialLayout": "./src/widgets/CadenceAdvancedWidget.tsx"
+              }
             },
             {
               "name": "CadenceQueue",
               "displayName": "Cadence Queue",
               "description": "Current queue with playback controls.",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 3 }
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 3,
+                "initialLayout": "./src/widgets/CadenceQueueWidget.tsx"
+              }
             }
           ]
         }

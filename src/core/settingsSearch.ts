@@ -14,6 +14,7 @@ export type SettingsHit = {
     | '/settings/headset-triple'
     | '/settings/widgets'
     | '/settings/widget-transparency'
+    | '/settings/lock-screen'
     | '/settings/audio-focus'
     | '/settings/speed-pitch'
     | '/settings/fade-in'
@@ -38,6 +39,7 @@ export const SETTINGS_INDEX: SettingsHit[] = [
   { title: 'HomeScreen widgets', path: 'Settings', href: '/settings/widgets', keywords: ['widget', 'homescreen'] },
   { title: 'Widget theme', path: 'Settings › HomeScreen widgets', href: '/settings/widgets', keywords: ['widget', 'theme'] },
   { title: 'Transparency', path: 'Settings › HomeScreen widgets', href: '/settings/widget-transparency', keywords: ['widget', 'transparency'] },
+  { title: 'Cadence lock-screen', path: 'Settings', href: '/settings/lock-screen', keywords: ['lock', 'screen', 'lockscreen'] },
   { title: 'Play speed and Pitch', path: 'Settings › Audio', href: '/settings/speed-pitch', keywords: ['speed', 'pitch'] },
   { title: 'Audio focus', path: 'Settings › Audio', href: '/settings/audio-focus', keywords: ['focus', 'call'] },
   { title: 'Play music during phone calls', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['call', 'phone'] },

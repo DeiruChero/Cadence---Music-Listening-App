@@ -18,6 +18,13 @@ declare class MusicLibraryModule extends NativeModule {
   getAudioOutputs?(): string;
   startHeadsetMonitor?(): void;
   consumeHeadsetAction?(): string;
+  updateLockScreenState?(stateJson: string): void;
+  consumeLockScreenLaunch?(): boolean;
+  ensureLockScreenAccess?(): boolean;
+  isKeyguardLocked?(): boolean;
+  setLockScreenWindow?(keepScreenOn: boolean, overLockScreen: boolean): void;
+  leaveLockScreen?(): void;
+  dismissLockScreen?(): void;
   attachEqualizer?(sessionId: number): string;
   applyEqualizer?(configJson: string): void;
   shareTracks?(uris: string[]): void;

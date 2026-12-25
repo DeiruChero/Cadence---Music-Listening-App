@@ -1,9 +1,14 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Appearance, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { WidgetControls, WidgetThemePreference } from '@/core/types';
+import { loadTrackArtwork } from '@/features/library/artwork';
+import { useLibraryStore } from '@/features/library/libraryStore';
+import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
+import { WidgetPreview } from '@/features/widgets/WidgetPreview';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
@@ -14,6 +19,12 @@ const THEMES: { id: WidgetThemePreference; label: 'lightTheme' | 'darkTheme' | '
   { id: 'dark', label: 'darkTheme' },
   { id: 'system', label: 'matchWithSystem' },
   { id: 'album', label: 'adaptFromAlbumArt' },
+];
+
+const TABS: { id: 'simple' | 'advanced' | 'queue'; kind: 'widgetSimple' | 'widgetAdvanced' | 'widgetQueue'; label: 'widgetSimple' | 'widgetAdvanced' | 'widgetQueue'; showSeek: boolean; showQueue: boolean }[] = [
+  { id: 'simple', kind: 'widgetSimple', label: 'widgetSimple', showSeek: false, showQueue: false },
+  { id: 'advanced', kind: 'widgetAdvanced', label: 'widgetAdvanced', showSeek: true, showQueue: false },
+  { id: 'queue', kind: 'widgetQueue', label: 'widgetQueue', showSeek: true, showQueue: true },
 ];
 
 function ControlToggles({
@@ -64,6 +75,40 @@ export default function WidgetSettingsScreen() {
   const widgetAdvanced = useSettingsStore((state) => state.widgetAdvanced);
   const widgetQueue = useSettingsStore((state) => state.widgetQueue);
   const setWidgetTheme = useSettingsStore((state) => state.setWidgetTheme);
+  const track = usePlayerStore((state) => state.tracks[state.currentIndex] ?? null);
+  const playing = usePlayerStore((state) => state.isPlaying);
+  const tracks = usePlayerStore((state) => state.tracks);
+  const currentIndex = usePlayerStore((state) => state.currentIndex);
+  const favoriteIds = useLibraryStore((state) => state.favoriteIds);
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('simple');
+  const [loadedArtwork, setLoadedArtwork] = useState<{ id: string; uri: string | null } | null>(null);
+  const artworkUri = track && loadedArtwork?.id === track.id ? loadedArtwork.uri : null;
+  const selected = TABS.find((item) => item.id === tab) ?? TABS[0];
+  const controls = selected.kind === 'widgetSimple' ? widgetSimple : selected.kind === 'widgetAdvanced' ? widgetAdvanced : widgetQueue;
+
+  useEffect(() => {
+    if (!track) {
+      return;
+    }
+    let alive = true;
+    void loadTrackArtwork(track.id, track.artworkUri).then((uri) => {
+      if (alive) setLoadedArtwork({ id: track.id, uri });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [track]);
+
+  const systemDark = Appearance.getColorScheme() !== 'light';
+  const dark = widgetTheme === 'dark' || widgetTheme === 'album' || (widgetTheme === 'system' && systemDark);
+  const previewBackground = dark ? '#101418' : '#F6F3EE';
+  const previewText = dark ? '#F4F1EA' : '#1B1F24';
+  const previewMuted = dark ? '#9AA3AD' : '#66707A';
+  const previewSurface = previewBackground === '#101418' ? '16,20,24' : '246,243,238';
+  const previewFill = `rgba(${previewSurface},${(100 - widgetTransparency) / 100})`;
+  const queueLines =
+    tracks.slice(currentIndex, currentIndex + 4).map((item, index) => `${index === 0 ? 'Now' : 'Next'}: ${item.title}`) ||
+    [];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
@@ -82,12 +127,40 @@ export default function WidgetSettingsScreen() {
           subtitle={`${widgetTransparency}%`}
           onPress={() => router.push('/settings/widget-transparency')}
         />
-        <Text style={[styles.heading, { color: colors.accent }]}>{t('widgetSimple')}</Text>
-        <ControlToggles kind="widgetSimple" controls={widgetSimple} showSeek={false} />
-        <Text style={[styles.heading, { color: colors.accent }]}>{t('widgetAdvanced')}</Text>
-        <ControlToggles kind="widgetAdvanced" controls={widgetAdvanced} showSeek />
-        <Text style={[styles.heading, { color: colors.accent }]}>{t('widgetQueue')}</Text>
-        <ControlToggles kind="widgetQueue" controls={widgetQueue} showSeek />
+        <View style={styles.tabs}>
+          {TABS.map((item) => {
+            const active = item.id === tab;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => setTab(item.id)}
+                style={[
+                  styles.tab,
+                  {
+                    backgroundColor: active ? colors.accent : colors.card,
+                  },
+                ]}>
+                <Text style={{ color: active ? colors.bg : colors.text, fontWeight: '800', fontSize: 12 }}>{t(item.label)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={[styles.heading, { color: colors.accent }]}>{t('widgetPreview')}</Text>
+        <WidgetPreview
+          title={track?.title ?? 'Cadence'}
+          artist={track?.artist ?? 'Nothing playing'}
+          playing={playing}
+          favorite={track ? favoriteIds.has(track.id) : false}
+          artworkUri={artworkUri}
+          background={previewFill}
+          text={previewText}
+          muted={previewMuted}
+          controls={controls}
+          queueLines={selected.showQueue ? (queueLines.length ? queueLines : ['Queue is empty']) : queueLines}
+          showQueue={selected.showQueue}
+        />
+        <ControlToggles kind={selected.kind} controls={controls} showSeek={selected.showSeek} />
+        <View style={{ height: 24 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -95,4 +168,6 @@ export default function WidgetSettingsScreen() {
 
 const styles = StyleSheet.create({
   heading: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6, fontSize: 13, fontWeight: '800' },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 18 },
+  tab: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
 });

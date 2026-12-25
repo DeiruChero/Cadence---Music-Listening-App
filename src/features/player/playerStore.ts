@@ -241,14 +241,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         get().syncFromEngine();
       }, 500);
       startPlaybackMonitor({
-        isPlaying: () => get().isPlaying,
+        isPlaying: () => getPlaylist().playing,
         pause: () => {
-          if (get().isPlaying) {
+          if (getPlaylist().playing) {
             get().togglePlay();
           }
         },
         resume: () => {
-          if (!get().isPlaying) {
+          if (!getPlaylist().playing) {
             get().togglePlay();
           }
         },

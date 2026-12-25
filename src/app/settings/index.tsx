@@ -41,6 +41,7 @@ export default function SettingsScreen() {
             <SettingsRow title={t('audio')} onPress={() => router.push('/settings/audio')} />
             <SettingsRow title={t('headsetBluetoothSpeakers')} onPress={() => router.push('/settings/headset')} />
             <SettingsRow title={t('homeScreenWidgets')} onPress={() => router.push('/settings/widgets')} />
+            <SettingsRow title={t('cadenceLockScreen')} onPress={() => router.push('/settings/lock-screen')} />
           </>
         )}
       </ScrollView>

@@ -1,4 +1,4 @@
-import { Platform, ToastAndroid } from 'react-native';
+import { DeviceEventEmitter, Platform, ToastAndroid } from 'react-native';
 
 import MusicLibrary from '../../../modules/music-library';
 import type { HeadsetPressAction } from '@/core/types';
@@ -119,6 +119,61 @@ function runPressAction(action: HeadsetPressAction, handlers: { next: () => void
   }
 }
 
+function handleHeadsetAction(
+  headsetAction: string,
+  handlers: {
+    isPlaying: () => boolean;
+    pause: () => void;
+    resume: () => void;
+    next: () => void;
+    previous: () => void;
+    seekBy: (deltaMs: number) => void;
+  },
+) {
+  const settings = useSettingsStore.getState();
+  if (headsetAction === 'noisy' || headsetAction === 'btOff' || headsetAction === 'wiredOff') {
+    if (settings.pauseWhenDisconnected && handlers.isPlaying()) {
+      pausedByDisconnect = true;
+      handlers.pause();
+    }
+    return;
+  }
+  if (headsetAction === 'btOn' || headsetAction === 'wiredOn') {
+    const resumeEnabled = headsetAction === 'btOn' ? settings.resumeOnBluetoothConnect : settings.resumeOnWiredConnect;
+    if (shouldResume(resumeEnabled, settings.resumeOnlyIfPausedByDisconnect) && !handlers.isPlaying()) {
+      pausedByDisconnect = false;
+      handlers.resume();
+    } else if (settings.preventUnwantedAutoplay && !handlers.isPlaying()) {
+      blockAutoplayUntil = Date.now() + 2000;
+    }
+    return;
+  }
+  if (headsetAction === 'playPause') {
+    if (settings.preventUnwantedAutoplay && blockAutoplayUntil > Date.now() && !handlers.isPlaying()) {
+      return;
+    }
+    if (handlers.isPlaying()) {
+      handlers.pause();
+    } else {
+      handlers.resume();
+    }
+    return;
+  }
+  if (headsetAction === 'double') {
+    runPressAction(settings.headsetDoublePress, handlers);
+  } else if (headsetAction === 'triple') {
+    runPressAction(settings.headsetTriplePress, handlers);
+  } else if (headsetAction === 'next') {
+    handlers.next();
+  } else if (headsetAction === 'previous') {
+    handlers.previous();
+  } else if (headsetAction === 'fastForward') {
+    handlers.seekBy(10000);
+  } else if (headsetAction === 'rewind') {
+    handlers.seekBy(-10000);
+  }
+}
+
 function shouldResume(enabled: boolean, onlyIfDisconnectedPause: boolean): boolean {
   if (!enabled) {
     return false;
@@ -142,33 +197,18 @@ export function startPlaybackMonitor(handlers: {
   } catch {
     // Headset monitoring is available after the native build includes it.
   }
-  monitor = setInterval(() => {
-    const headsetAction = MusicLibrary?.consumeHeadsetAction?.() ?? '';
-    if (headsetAction === 'noisy') {
-      const settings = useSettingsStore.getState();
-      if (settings.pauseWhenDisconnected && handlers.isPlaying()) {
-        pausedByDisconnect = true;
-        handlers.pause();
+  const drainHeadsetActions = () => {
+    for (let step = 0; step < 8; step += 1) {
+      const headsetAction = MusicLibrary?.consumeHeadsetAction?.() ?? '';
+      if (!headsetAction) {
+        break;
       }
-    } else if (headsetAction === 'playPause') {
-      if (handlers.isPlaying()) {
-        handlers.pause();
-      } else {
-        handlers.resume();
-      }
-    } else if (headsetAction === 'double') {
-      runPressAction(useSettingsStore.getState().headsetDoublePress, handlers);
-    } else if (headsetAction === 'triple') {
-      runPressAction(useSettingsStore.getState().headsetTriplePress, handlers);
-    } else if (headsetAction === 'next') {
-      handlers.next();
-    } else if (headsetAction === 'previous') {
-      handlers.previous();
-    } else if (headsetAction === 'fastForward') {
-      handlers.seekBy(10000);
-    } else if (headsetAction === 'rewind') {
-      handlers.seekBy(-10000);
+      handleHeadsetAction(headsetAction, handlers);
     }
+  };
+  DeviceEventEmitter.addListener('CadenceHeadsetAction', drainHeadsetActions);
+  monitor = setInterval(() => {
+    drainHeadsetActions();
 
     const settings = useSettingsStore.getState();
     const env = readEnvironment();
