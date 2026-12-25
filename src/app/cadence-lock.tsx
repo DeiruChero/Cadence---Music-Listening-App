@@ -90,11 +90,13 @@ const LockQueuePanel = memo(function LockQueuePanel({
   currentIndex,
   onBack,
   onPick,
+  onPlayAll,
 }: {
   tracks: Track[];
   currentIndex: number;
   onBack: () => void;
   onPick: (index: number) => void;
+  onPlayAll: () => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
@@ -123,7 +125,9 @@ const LockQueuePanel = memo(function LockQueuePanel({
           <Ionicons name="arrow-back" size={24} color="#F4F1EA" />
         </LockPress>
         <Text style={styles.queueHeading}>{t('lockScreenQueue')}</Text>
-        <View style={styles.topButton} />
+        <LockPress label={t('lockScreenPlayAll')} onPress={onPlayAll} style={styles.topButton}>
+          <Ionicons name="play" size={24} color="#F4F1EA" />
+        </LockPress>
       </View>
       <View style={styles.searchBar}>
         <Ionicons name="search" size={18} color="rgba(244,241,234,0.7)" />
@@ -143,6 +147,7 @@ const LockQueuePanel = memo(function LockQueuePanel({
         ) : null}
       </View>
       <FlatList
+        style={styles.queueList}
         data={visible}
         keyExtractor={(item) => `${item.track.id}-${item.index}`}
         renderItem={renderItem}
@@ -262,6 +267,12 @@ export default function CadenceLockScreen() {
     },
     [skipTo],
   );
+  const playAllQueue = useCallback(() => {
+    if (tracks.length === 0) {
+      return;
+    }
+    skipTo(0);
+  }, [skipTo, tracks.length]);
 
   useEffect(() => {
     const leaveIfDeviceUnlocked = () => {
@@ -328,8 +339,14 @@ export default function CadenceLockScreen() {
       {background ? <Image source={{ uri: background }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
       <View style={[styles.scrim, { backgroundColor: background ? 'rgba(0,0,0,0.42)' : '#000000' }]} />
       {queueOpen ? (
-        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <LockQueuePanel tracks={tracks} currentIndex={currentIndex} onBack={closeQueue} onPick={pickQueueTrack} />
+        <KeyboardAvoidingView style={styles.queueOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <LockQueuePanel
+            tracks={tracks}
+            currentIndex={currentIndex}
+            onBack={closeQueue}
+            onPick={pickQueueTrack}
+            onPlayAll={playAllQueue}
+          />
         </KeyboardAvoidingView>
       ) : (
         <SafeAreaView style={styles.safe}>
@@ -442,7 +459,9 @@ const styles = StyleSheet.create({
   brandText: { color: '#F4F1EA', fontWeight: '700', fontSize: 14 },
   press: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.55, transform: [{ scale: 0.9 }] },
-  queueSafe: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
+  queueOverlay: { flex: 1, backgroundColor: 'transparent' },
+  queueSafe: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, backgroundColor: 'transparent' },
+  queueList: { flex: 1, backgroundColor: 'transparent' },
   queueTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   queueHeading: { color: '#F4F1EA', fontSize: 18, fontWeight: '800' },
   searchBar: {

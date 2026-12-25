@@ -81,6 +81,7 @@ const en = {
   lockScreenCloseHint: 'Close',
   lockScreenBack: 'Back',
   lockScreenSearchQueue: 'Search queue',
+  lockScreenPlayAll: 'Play all',
   lightTheme: 'Light theme',
   darkTheme: 'Dark theme',
   blackAmoled: 'Black (AMOLED)',
