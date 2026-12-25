@@ -21,10 +21,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MusicLibrary from '../../modules/music-library';
+import { sortSongs } from '@/core/songSort';
 import type { Track } from '@/core/types';
 import { loadTrackArtwork } from '@/features/library/artwork';
 import { loadTrackDetails } from '@/features/library/trackDetails';
 import { useLibraryStore } from '@/features/library/libraryStore';
+import { DEFAULT_LIST_SORT, useSortStore } from '@/features/library/sortStore';
 import { leaveLockScreenUi, setLockScreenShowing } from '@/features/lockscreen/lockScreenSync';
 import { SeekBar } from '@/features/player/SeekBar';
 import { usePlayerStore } from '@/features/player/playerStore';
@@ -173,12 +175,16 @@ export default function CadenceLockScreen() {
   const seekTo = usePlayerStore((state) => state.seekTo);
   const seekBy = usePlayerStore((state) => state.seekBy);
   const skipTo = usePlayerStore((state) => state.skipTo);
+  const playCollection = usePlayerStore((state) => state.playCollection);
   const togglePlay = usePlayerStore((state) => state.togglePlay);
   const next = usePlayerStore((state) => state.next);
   const previous = usePlayerStore((state) => state.previous);
   const settings = useSettingsStore();
+  const libraryTracks = useLibraryStore((state) => state.tracks);
   const favoriteIds = useLibraryStore((state) => state.favoriteIds);
   const toggleTrackFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
+  const hydrateSort = useSortStore((state) => state.hydrate);
+  const songSort = useSortStore((state) => state.lists.songs ?? DEFAULT_LIST_SORT);
   const track = tracks[currentIndex] ?? null;
   const [loaded, setLoaded] = useState<{ id: string; artworkUri: string | null; lyrics: string | null } | null>(null);
   const [showLyrics, setShowLyrics] = useState(false);
@@ -187,6 +193,10 @@ export default function CadenceLockScreen() {
   const artworkUri = track && loaded?.id === track.id ? loaded.artworkUri : null;
   const lyrics = track && loaded?.id === track.id ? loaded.lyrics : null;
   const favorite = track ? favoriteIds.has(track.id) : false;
+
+  useEffect(() => {
+    void hydrateSort();
+  }, [hydrateSort]);
 
   useEffect(() => {
     setLockScreenShowing(true);
@@ -263,16 +273,22 @@ export default function CadenceLockScreen() {
   const pickQueueTrack = useCallback(
     (index: number) => {
       skipTo(index);
-      setQueueOpen(false);
     },
     [skipTo],
   );
   const playAllQueue = useCallback(() => {
-    if (tracks.length === 0) {
+    const ordered = sortSongs(libraryTracks, songSort.sort, songSort.reversed, songSort.seed).map((entry) => entry.track);
+    if (ordered.length === 0) {
       return;
     }
-    skipTo(0);
-  }, [skipTo, tracks.length]);
+    void playCollection({
+      tracks: ordered,
+      startIndex: 0,
+      name: 'All songs',
+      sourceType: 'songs',
+      resumeIfSameSource: false,
+    });
+  }, [libraryTracks, playCollection, songSort.reversed, songSort.seed, songSort.sort]);
 
   useEffect(() => {
     const leaveIfDeviceUnlocked = () => {
