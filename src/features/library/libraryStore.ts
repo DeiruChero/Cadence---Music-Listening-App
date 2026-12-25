@@ -41,6 +41,7 @@ type LibraryState = {
   requestAccess: () => Promise<void>;
   rescan: () => Promise<void>;
   refresh: () => Promise<void>;
+  refreshPlaybackStats: () => Promise<void>;
   setSort: (sort: SortKey) => Promise<void>;
   toggleTrackFavorite: (trackId: string) => Promise<void>;
   setTracksFavorite: (trackIds: string[], favorite: boolean) => Promise<void>;
@@ -150,6 +151,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   refresh: async () => {
     const collections = await loadCollections(get().sort, false);
     set(collections);
+  },
+  refreshPlaybackStats: async () => {
+    const [recents, mostPlayed, favorites] = await Promise.all([getRecentTracks(), getMostPlayedTracks(), getFavoriteTracks()]);
+    set({ recents, mostPlayed, favorites, favoriteIds: new Set(favorites.map((track) => track.id)) });
   },
   setSort: async (sort) => {
     set({ sort, tracks: await getTracks(sort) });

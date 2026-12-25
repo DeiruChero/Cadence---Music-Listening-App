@@ -2,11 +2,26 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState, BackHandler, DeviceEventEmitter, FlatList, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  AppState,
+  BackHandler,
+  DeviceEventEmitter,
+  FlatList,
+  KeyboardAvoidingView,
+  PanResponder,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MusicLibrary from '../../modules/music-library';
+import type { Track } from '@/core/types';
 import { loadTrackArtwork } from '@/features/library/artwork';
 import { loadTrackDetails } from '@/features/library/trackDetails';
 import { useLibraryStore } from '@/features/library/libraryStore';
@@ -16,10 +31,12 @@ import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useI18n } from '@/shared/hooks/useI18n';
 
+const QUEUE_ROW_HEIGHT = 58;
+
 function formatLockDate(now: Date) {
   const month = now.toLocaleString('en-US', { month: 'short' });
   const weekday = now.toLocaleString('en-US', { weekday: 'short' });
-  return `(${month} ${now.getDate()}, ${weekday})`;
+  return `${month} ${now.getDate()}, ${weekday}`;
 }
 
 function LockPress({
@@ -47,13 +64,117 @@ function LockPress({
   );
 }
 
+const QueueRow = memo(function QueueRow({
+  track,
+  active,
+  onPress,
+}: {
+  track: Track;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <LockPress label={track.title} onPress={onPress} style={[styles.queueRow, active ? styles.queueRowActive : null]}>
+      <Text style={[styles.queueTitle, active ? styles.queueTitleActive : null]} numberOfLines={1}>
+        {track.title}
+      </Text>
+      <Text style={styles.queueMeta} numberOfLines={1}>
+        {track.artist}
+      </Text>
+    </LockPress>
+  );
+});
+
+const LockQueuePanel = memo(function LockQueuePanel({
+  tracks,
+  currentIndex,
+  onBack,
+  onPick,
+}: {
+  tracks: Track[];
+  currentIndex: number;
+  onBack: () => void;
+  onPick: (index: number) => void;
+}) {
+  const { t } = useI18n();
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLowerCase();
+  const visible = useMemo(() => {
+    const rows = tracks.map((track, index) => ({ track, index }));
+    if (!needle) {
+      return rows;
+    }
+    return rows.filter(({ track }) =>
+      [track.title, track.artist, track.album].some((value) => value.toLowerCase().includes(needle)),
+    );
+  }, [needle, tracks]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: { track: Track; index: number } }) => (
+      <QueueRow track={item.track} active={item.index === currentIndex} onPress={() => onPick(item.index)} />
+    ),
+    [currentIndex, onPick],
+  );
+
+  return (
+    <SafeAreaView style={styles.queueSafe}>
+      <View style={styles.queueTop}>
+        <LockPress label={t('lockScreenBack')} onPress={onBack} style={styles.topButton}>
+          <Ionicons name="arrow-back" size={24} color="#F4F1EA" />
+        </LockPress>
+        <Text style={styles.queueHeading}>{t('lockScreenQueue')}</Text>
+        <View style={styles.topButton} />
+      </View>
+      <View style={styles.searchBar}>
+        <Ionicons name="search" size={18} color="rgba(244,241,234,0.7)" />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('lockScreenSearchQueue')}
+          placeholderTextColor="rgba(244,241,234,0.5)"
+          style={styles.searchInput}
+          autoCorrect={false}
+          autoCapitalize="none"
+        />
+        {query ? (
+          <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel={t('lockScreenClose')}>
+            <Ionicons name="close-circle" size={20} color="rgba(244,241,234,0.7)" />
+          </Pressable>
+        ) : null}
+      </View>
+      <FlatList
+        data={visible}
+        keyExtractor={(item) => `${item.track.id}-${item.index}`}
+        renderItem={renderItem}
+        extraData={currentIndex}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={14}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews
+        getItemLayout={(_, index) => ({ length: QUEUE_ROW_HEIGHT, offset: QUEUE_ROW_HEIGHT * index, index })}
+      />
+    </SafeAreaView>
+  );
+});
+
 export default function CadenceLockScreen() {
   const { t } = useI18n();
-  const player = usePlayerStore();
+  const tracks = usePlayerStore((state) => state.tracks);
+  const currentIndex = usePlayerStore((state) => state.currentIndex);
+  const isPlaying = usePlayerStore((state) => state.isPlaying);
+  const positionMs = usePlayerStore((state) => state.positionMs);
+  const durationMs = usePlayerStore((state) => state.durationMs);
+  const seekTo = usePlayerStore((state) => state.seekTo);
+  const seekBy = usePlayerStore((state) => state.seekBy);
+  const skipTo = usePlayerStore((state) => state.skipTo);
+  const togglePlay = usePlayerStore((state) => state.togglePlay);
+  const next = usePlayerStore((state) => state.next);
+  const previous = usePlayerStore((state) => state.previous);
   const settings = useSettingsStore();
   const favoriteIds = useLibraryStore((state) => state.favoriteIds);
   const toggleTrackFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
-  const track = player.tracks[player.currentIndex] ?? null;
+  const track = tracks[currentIndex] ?? null;
   const [loaded, setLoaded] = useState<{ id: string; artworkUri: string | null; lyrics: string | null } | null>(null);
   const [showLyrics, setShowLyrics] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
@@ -133,6 +254,15 @@ export default function CadenceLockScreen() {
     }
   };
 
+  const closeQueue = useCallback(() => setQueueOpen(false), []);
+  const pickQueueTrack = useCallback(
+    (index: number) => {
+      skipTo(index);
+      setQueueOpen(false);
+    },
+    [skipTo],
+  );
+
   useEffect(() => {
     const leaveIfDeviceUnlocked = () => {
       if (!settings.lockScreenHideIfUnlocked) {
@@ -143,6 +273,10 @@ export default function CadenceLockScreen() {
       }
     };
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (queueOpen) {
+        setQueueOpen(false);
+        return true;
+      }
       const locked = MusicLibrary?.isKeyguardLocked?.() ?? true;
       leaveLockScreenUi();
       if (locked) {
@@ -163,20 +297,23 @@ export default function CadenceLockScreen() {
       unlock.remove();
       appState.remove();
     };
-  }, [settings.lockScreenHideIfUnlocked]);
+  }, [queueOpen, settings.lockScreenHideIfUnlocked]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) =>
-          settings.lockScreenSwipeTracks && Math.abs(gesture.dy) > 24 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+          !queueOpen &&
+          settings.lockScreenSwipeTracks &&
+          Math.abs(gesture.dy) > 24 &&
+          Math.abs(gesture.dy) > Math.abs(gesture.dx),
         onPanResponderRelease: (_, gesture) => {
           if (!settings.lockScreenSwipeTracks) return;
-          if (gesture.dy < -60) player.next();
-          if (gesture.dy > 60) player.previous();
+          if (gesture.dy < -60) next();
+          if (gesture.dy > 60) previous();
         },
       }),
-    [player, settings.lockScreenSwipeTracks],
+    [next, previous, queueOpen, settings.lockScreenSwipeTracks],
   );
 
   const background =
@@ -189,117 +326,89 @@ export default function CadenceLockScreen() {
   return (
     <View style={styles.root} {...pan.panHandlers}>
       {background ? <Image source={{ uri: background }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-      <View style={[styles.scrim, { backgroundColor: background ? 'rgba(0,0,0,0.55)' : '#000000' }]} />
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.top}>
-          {settings.lockScreenShowQueueLyrics ? (
-            <LockPress label={t('lockScreenQueue')} onPress={() => setQueueOpen(true)} style={styles.topButton}>
-              <Ionicons name="list" size={24} color="#F4F1EA" />
-            </LockPress>
-          ) : (
-            <View style={styles.topButton} />
-          )}
-          <View style={styles.clock}>
-            <Text style={styles.time}>
-              {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-            </Text>
-            <Text style={styles.date}>{formatLockDate(now)}</Text>
+      <View style={[styles.scrim, { backgroundColor: background ? 'rgba(0,0,0,0.42)' : '#000000' }]} />
+      {queueOpen ? (
+        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <LockQueuePanel tracks={tracks} currentIndex={currentIndex} onBack={closeQueue} onPick={pickQueueTrack} />
+        </KeyboardAvoidingView>
+      ) : (
+        <SafeAreaView style={styles.safe}>
+          <View style={styles.top}>
+            {settings.lockScreenShowQueueLyrics ? (
+              <LockPress label={t('lockScreenQueue')} onPress={() => setQueueOpen(true)} style={styles.topButton}>
+                <Ionicons name="list" size={24} color="#F4F1EA" />
+              </LockPress>
+            ) : (
+              <View style={styles.topButton} />
+            )}
+            <View style={styles.clock}>
+              <Text style={styles.time}>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
+              <Text style={styles.date}>{formatLockDate(now)}</Text>
+            </View>
+            {settings.lockScreenShowQueueLyrics ? (
+              <LockPress label={t('lockScreenLyrics')} onPress={() => setShowLyrics((value) => !value)} style={styles.topButton}>
+                <Ionicons name="musical-notes" size={24} color="#F4F1EA" />
+              </LockPress>
+            ) : (
+              <View style={styles.topButton} />
+            )}
           </View>
-          {settings.lockScreenShowQueueLyrics ? (
-            <LockPress label={t('lockScreenLyrics')} onPress={() => setShowLyrics((value) => !value)} style={styles.topButton}>
-              <Ionicons name="musical-notes" size={24} color="#F4F1EA" />
+
+          <View style={styles.center}>
+            {showLyrics && settings.lockScreenShowQueueLyrics ? (
+              <ScrollView style={styles.lyrics}>
+                <Text style={styles.lyricsText}>{lyrics ?? 'No lyrics found in this song.'}</Text>
+              </ScrollView>
+            ) : (
+              <>
+                <Text style={styles.title}>{track?.title ?? 'Nothing playing'}</Text>
+                <Text style={styles.meta}>{track?.artist ?? 'Cadence'}</Text>
+                <Text style={styles.meta}>{track?.album ?? ''}</Text>
+              </>
+            )}
+          </View>
+
+          <SeekBar positionMs={positionMs} durationMs={durationMs} onSeek={(value) => void seekTo(value)} />
+
+          <View style={styles.controls}>
+            <LockPress
+              label={t('addRemoveFavourite')}
+              onPress={() => {
+                if (track) void toggleTrackFavorite(track.id);
+              }}
+              style={styles.control}>
+              <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={26} color={favorite ? '#E2A14A' : '#F4F1EA'} />
             </LockPress>
-          ) : (
-            <View style={styles.topButton} />
-          )}
-        </View>
-
-        <View style={styles.center}>
-          {showLyrics && settings.lockScreenShowQueueLyrics ? (
-            <ScrollView style={styles.lyrics}>
-              <Text style={styles.lyricsText}>{lyrics ?? 'No lyrics found in this song.'}</Text>
-            </ScrollView>
-          ) : (
-            <>
-              <Text style={styles.title}>{track?.title ?? 'Nothing playing'}</Text>
-              <Text style={styles.meta}>{track?.artist ?? 'Cadence'}</Text>
-              <Text style={styles.meta}>{track?.album ?? ''}</Text>
-            </>
-          )}
-        </View>
-
-        <SeekBar
-          positionMs={player.positionMs}
-          durationMs={player.durationMs}
-          onSeek={(value) => void player.seekTo(value)}
-        />
-
-        <View style={styles.controls}>
-          <LockPress
-            label={t('addRemoveFavourite')}
-            onPress={() => {
-              if (track) void toggleTrackFavorite(track.id);
-            }}
-            style={styles.control}>
-            <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={26} color={favorite ? '#E2A14A' : '#F4F1EA'} />
-          </LockPress>
-          {settings.lockScreenSeekButtons ? (
-            <LockPress label="Rewind" onPress={() => void player.seekBy(-10000)} style={styles.control}>
-              <Ionicons name="play-back" size={26} color="#F4F1EA" />
+            {settings.lockScreenSeekButtons ? (
+              <LockPress label="Rewind" onPress={() => void seekBy(-10000)} style={styles.control}>
+                <Ionicons name="play-back" size={26} color="#F4F1EA" />
+              </LockPress>
+            ) : null}
+            <LockPress label="Previous" onPress={() => previous()} style={styles.control}>
+              <Ionicons name="play-skip-back" size={28} color="#F4F1EA" />
             </LockPress>
-          ) : null}
-          <LockPress label="Previous" onPress={() => player.previous()} style={styles.control}>
-            <Ionicons name="play-skip-back" size={28} color="#F4F1EA" />
-          </LockPress>
-          <LockPress label={player.isPlaying ? 'Pause' : 'Play'} onPress={() => player.togglePlay()} style={styles.play}>
-            <Ionicons name={player.isPlaying ? 'pause' : 'play'} size={32} color="#101418" />
-          </LockPress>
-          <LockPress label="Next" onPress={() => player.next()} style={styles.control}>
-            <Ionicons name="play-skip-forward" size={28} color="#F4F1EA" />
-          </LockPress>
-          {settings.lockScreenSeekButtons ? (
-            <LockPress label="Fast forward" onPress={() => void player.seekBy(10000)} style={styles.control}>
-              <Ionicons name="play-forward" size={26} color="#F4F1EA" />
+            <LockPress label={isPlaying ? 'Pause' : 'Play'} onPress={() => togglePlay()} style={styles.play}>
+              <Ionicons name={isPlaying ? 'pause' : 'play'} size={32} color="#101418" />
             </LockPress>
-          ) : null}
-          <LockPress label={t('lockScreenCloseHint')} onPress={closeLockScreen} style={styles.control}>
-            <Ionicons name="close" size={28} color="#F4F1EA" />
-          </LockPress>
-        </View>
+            <LockPress label="Next" onPress={() => next()} style={styles.control}>
+              <Ionicons name="play-skip-forward" size={28} color="#F4F1EA" />
+            </LockPress>
+            {settings.lockScreenSeekButtons ? (
+              <LockPress label="Fast forward" onPress={() => void seekBy(10000)} style={styles.control}>
+                <Ionicons name="play-forward" size={26} color="#F4F1EA" />
+              </LockPress>
+            ) : null}
+            <LockPress label={t('lockScreenCloseHint')} onPress={closeLockScreen} style={styles.control}>
+              <Ionicons name="close" size={28} color="#F4F1EA" />
+            </LockPress>
+          </View>
 
-        <View style={styles.brand}>
-          <Image source={require('../../assets/images/icon.png')} style={styles.brandIcon} contentFit="cover" />
-          <Text style={styles.brandText}>#Cadence</Text>
-        </View>
-      </SafeAreaView>
-
-      <Modal visible={queueOpen} transparent animationType="fade" onRequestClose={() => setQueueOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setQueueOpen(false)}>
-          <Pressable style={styles.modalCard} onPress={() => undefined}>
-            <Text style={styles.modalTitle}>{t('lockScreenQueue')}</Text>
-            <FlatList
-              data={player.tracks}
-              keyExtractor={(item, index) => `${item.id}-${index}`}
-              renderItem={({ item, index }) => (
-                <LockPress
-                  label={item.title}
-                  onPress={() => {
-                    player.skipTo(index);
-                    setQueueOpen(false);
-                  }}
-                  style={[styles.queueRow, index === player.currentIndex ? styles.queueRowActive : null]}>
-                  <Text style={styles.queueTitle} numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                  <Text style={styles.queueMeta} numberOfLines={1}>
-                    {item.artist}
-                  </Text>
-                </LockPress>
-              )}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+          <View style={styles.brand}>
+            <Image source={require('../../assets/images/icon.png')} style={styles.brandIcon} contentFit="cover" />
+            <Text style={styles.brandText}>#Cadence</Text>
+          </View>
+        </SafeAreaView>
+      )}
     </View>
   );
 }
@@ -333,11 +442,22 @@ const styles = StyleSheet.create({
   brandText: { color: '#F4F1EA', fontWeight: '700', fontSize: 14 },
   press: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.55, transform: [{ scale: 0.9 }] },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  modalCard: { maxHeight: '62%', backgroundColor: '#161B20', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16 },
-  modalTitle: { color: '#E2A14A', fontWeight: '800', marginBottom: 10 },
-  queueRow: { paddingVertical: 10, alignItems: 'flex-start' },
-  queueRowActive: { opacity: 1 },
+  queueSafe: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 },
+  queueTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  queueHeading: { color: '#F4F1EA', fontSize: 18, fontWeight: '800' },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    backgroundColor: 'rgba(16,20,24,0.45)',
+  },
+  searchInput: { flex: 1, color: '#F4F1EA', paddingVertical: 10, fontSize: 15 },
+  queueRow: { height: QUEUE_ROW_HEIGHT, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'flex-start' },
+  queueRowActive: { backgroundColor: 'rgba(226,161,74,0.18)', borderRadius: 12 },
   queueTitle: { color: '#F4F1EA', fontWeight: '700' },
+  queueTitleActive: { color: '#E2A14A' },
   queueMeta: { color: '#C9C2B6', marginTop: 2 },
 });

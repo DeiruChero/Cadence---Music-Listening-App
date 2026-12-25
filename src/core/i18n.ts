@@ -79,6 +79,8 @@ const en = {
   lockScreenLyrics: 'Lyrics',
   lockScreenQueue: 'Queue',
   lockScreenCloseHint: 'Close',
+  lockScreenBack: 'Back',
+  lockScreenSearchQueue: 'Search queue',
   lightTheme: 'Light theme',
   darkTheme: 'Dark theme',
   blackAmoled: 'Black (AMOLED)',

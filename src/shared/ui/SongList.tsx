@@ -12,7 +12,7 @@ import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { EmptyState } from './EmptyState';
 import { SelectionActions } from './SelectionActions';
 import { TrackActions } from './TrackActions';
-import { TrackRow } from './TrackRow';
+import { TRACK_ROW_HEIGHT, TrackRow } from './TrackRow';
 
 type Props = {
   listKey: string;
@@ -54,13 +54,18 @@ export function SongList({
     setSelectedIds(new Set());
   };
 
-  const toggleSelected = (trackId: string) => {
-    const next = new Set(selectedIds);
-    if (!next.delete(trackId)) {
-      next.add(trackId);
-    }
-    setSelectedIds(next);
-  };
+  const toggleSelected = useCallback(
+    (trackId: string) => {
+      setSelectedIds((current) => {
+        const next = new Set(current);
+        if (!next.delete(trackId)) {
+          next.add(trackId);
+        }
+        return next;
+      });
+    },
+    [],
+  );
 
   // Back leaves selection mode before it leaves the screen.
   useFocusEffect(
@@ -101,6 +106,35 @@ export function SongList({
     update(listKey, { sort: next, reversed: false, ...(reshuffle ? { seed: seed + 1 } : {}) });
     setMenuOpen(false);
   };
+
+  const playFromList = useCallback(
+    (item: SongEntry) => {
+      if (selecting) {
+        toggleSelected(item.track.id);
+        return;
+      }
+      onPlay(
+        entries.map((entry) => entry.track),
+        entries.indexOf(item),
+        item,
+      );
+    },
+    [entries, onPlay, selecting, toggleSelected],
+  );
+
+  const renderSong = useCallback(
+    ({ item, index }: { item: SongEntry; index: number }) => (
+      <TrackRow
+        track={item.track}
+        index={showIndex ? index : undefined}
+        selected={selecting ? selectedIds.has(item.track.id) : undefined}
+        onLongPress={() => toggleSelected(item.track.id)}
+        onPress={() => playFromList(item)}
+        onMore={showActions ? () => setSelected(item.track) : undefined}
+      />
+    ),
+    [playFromList, selectedIds, selecting, showActions, showIndex, toggleSelected],
+  );
 
   return (
     <View style={styles.wrap}>
@@ -145,24 +179,12 @@ export function SongList({
           data={visible}
           extraData={selectedIds}
           keyExtractor={(entry) => `${entry.track.id}-${entry.sourceIndex}`}
-          renderItem={({ item, index }) => (
-            <TrackRow
-              track={item.track}
-              index={showIndex ? index : undefined}
-              selected={selecting ? selectedIds.has(item.track.id) : undefined}
-              onLongPress={() => toggleSelected(item.track.id)}
-              onPress={() =>
-                selecting
-                  ? toggleSelected(item.track.id)
-                  : onPlay(
-                      entries.map((entry) => entry.track),
-                      entries.indexOf(item),
-                      item,
-                    )
-              }
-              onMore={showActions ? () => setSelected(item.track) : undefined}
-            />
-          )}
+          renderItem={renderSong}
+          initialNumToRender={16}
+          maxToRenderPerBatch={12}
+          windowSize={8}
+          removeClippedSubviews
+          getItemLayout={(_, index) => ({ length: TRACK_ROW_HEIGHT, offset: TRACK_ROW_HEIGHT * index, index })}
         />
       )}
 

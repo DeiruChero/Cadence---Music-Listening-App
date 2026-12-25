@@ -97,7 +97,8 @@ async function persistQueue(state: PlayerState) {
     trackIds: state.originalTracks.map((track) => track.id),
   });
   await setSetting('activeQueueId', state.queueId);
-  await useLibraryStore.getState().refresh();
+  const library = useLibraryStore.getState();
+  await (library.refreshPlaybackStats ?? library.refresh)();
 }
 
 // Replaces a stopped native player with a fresh one holding the same queue.
@@ -222,7 +223,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           useEqualizerStore.getState().syncEngine();
           if (track && track.id !== lastCountedTrackId) {
             lastCountedTrackId = track.id;
-            void markTrackPlayed(track.id).then(() => useLibraryStore.getState().refresh());
+            void markTrackPlayed(track.id).then(() => {
+              const library = useLibraryStore.getState();
+              return (library.refreshPlaybackStats ?? library.refresh)();
+            });
             const remaining = get().sleepSongsLeft;
             if (remaining != null) {
               if (remaining <= 1) {
@@ -434,8 +438,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     await get().seekTo(get().positionMs + deltaMs);
   },
   skipTo: (index) => {
-    getPlaylist().skipTo(index);
-    set({ currentIndex: index, positionMs: 0 });
+    const state = get();
+    if (index < 0 || index >= state.tracks.length) {
+      return;
+    }
+    const engine = getPlaylist();
+    const track = state.tracks[index] ?? null;
+    engine.skipTo(index);
+    set({
+      currentIndex: index,
+      positionMs: 0,
+      durationMs: track?.durationMs ?? 0,
+    });
+    if (!playbackBlockedByVolume()) {
+      void beginPlayback();
+      set({ isPlaying: true });
+    }
+    syncLockScreen(track, true);
+    schedulePersist(get);
   },
   toggleShuffle: async () => {
     const state = get();

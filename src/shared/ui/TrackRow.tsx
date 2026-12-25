@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDuration } from '@/core/format';
@@ -19,7 +20,9 @@ type Props = {
   selected?: boolean;
 };
 
-export function TrackRow({ track, index, onPress, onMore, onLongPress, selected }: Props) {
+export const TRACK_ROW_HEIGHT = 68;
+
+export const TrackRow = memo(function TrackRow({ track, index, onPress, onMore, onLongPress, selected }: Props) {
   const { colors } = useAppTheme();
   const activeId = usePlayerStore((state) => state.tracks[state.currentIndex]?.id);
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
@@ -62,15 +65,15 @@ export function TrackRow({ track, index, onPress, onMore, onLongPress, selected 
       )}
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
+    height: TRACK_ROW_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   index: {
