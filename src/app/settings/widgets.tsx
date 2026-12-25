@@ -107,7 +107,7 @@ export default function WidgetSettingsScreen() {
   const previewSurface = previewBackground === '#101418' ? '16,20,24' : '246,243,238';
   const previewFill = `rgba(${previewSurface},${(100 - widgetTransparency) / 100})`;
   const queueLines =
-    tracks.slice(currentIndex, currentIndex + 4).map((item, index) => `${index === 0 ? 'Now' : 'Next'}: ${item.title}`) ||
+    tracks.slice(currentIndex, currentIndex + 6).map((item, index) => `${index === 0 ? 'Now' : 'Next'}: ${item.title}`) ||
     [];
 
   return (

@@ -102,6 +102,8 @@ export default function RootLayout() {
         <Stack.Screen name="help" options={{ headerShown: false }} />
         <Stack.Screen name="widget-playlist" options={{ title: 'Add to playlists', headerShown: false }} />
         <Stack.Screen name="cadence-lock" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="shuffle" options={{ headerShown: false }} />
+        <Stack.Screen name="resume" options={{ headerShown: false }} />
       </Stack>
     </GestureHandlerRootView>
   );

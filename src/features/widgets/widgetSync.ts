@@ -9,9 +9,12 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
+import { handleCadenceAction } from '@/features/shortcuts/cadenceActions';
+import CadenceActionsWidget from '@/widgets/CadenceActionsWidget';
 import CadenceAdvancedWidget from '@/widgets/CadenceAdvancedWidget';
 import CadenceQueueWidget from '@/widgets/CadenceQueueWidget';
-import CadenceSimpleWidget, { type CadenceWidgetProps } from '@/widgets/CadenceSimpleWidget';
+import CadenceSimpleWidget from '@/widgets/CadenceSimpleWidget';
+import type { CadenceWidgetProps } from '@/widgets/cadenceWidgetUi';
 
 let started = false;
 let lastKey = '';
@@ -73,7 +76,7 @@ export async function refreshWidgets(): Promise<void> {
     ? await copyArtwork(artwork)
     : '';
   const queueText = player.tracks
-    .slice(player.currentIndex, player.currentIndex + 4)
+    .slice(player.currentIndex, player.currentIndex + 6)
     .map((item, index) => `${index === 0 ? 'Now' : 'Next'}: ${item.title}`)
     .join('\n') || 'Queue is empty';
   const base = {
@@ -96,12 +99,21 @@ export async function refreshWidgets(): Promise<void> {
     CadenceSimpleWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetSimple) });
     CadenceAdvancedWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetAdvanced) });
     CadenceQueueWidget.updateSnapshot({ ...base, ...controlsProps(settings.widgetQueue) });
+    CadenceActionsWidget.updateSnapshot({
+      playing: player.isPlaying,
+      favorite,
+      background: base.background,
+      text: colors.text,
+    });
   } catch {
     lastKey = '';
   }
 }
 
 function handleWidgetAction(target: string) {
+  if (handleCadenceAction(target)) {
+    return;
+  }
   const player = usePlayerStore.getState();
   if (target === 'playPause') {
     player.togglePlay();

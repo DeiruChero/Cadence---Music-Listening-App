@@ -91,6 +91,7 @@
       "./plugins/withShortNativePaths",
       "./plugins/withAndroidGradleRepos",
       "./plugins/withCadenceLockScreen",
+      "./plugins/withCadenceShortcuts",
       [
         "expo-widgets",
         {
@@ -101,8 +102,11 @@
               "displayName": "Cadence Simple",
               "description": "Play, pause, and skip the current song.",
               "android": {
+                "minWidth": 110,
+                "minHeight": 40,
                 "targetCellWidth": 4,
                 "targetCellHeight": 2,
+                "resizeMode": "both",
                 "initialLayout": "./src/widgets/CadenceSimpleWidget.tsx"
               }
             },
@@ -111,8 +115,11 @@
               "displayName": "Cadence Advanced",
               "description": "Playback controls with optional seek, playlist, and favourite buttons.",
               "android": {
+                "minWidth": 110,
+                "minHeight": 40,
                 "targetCellWidth": 4,
                 "targetCellHeight": 3,
+                "resizeMode": "both",
                 "initialLayout": "./src/widgets/CadenceAdvancedWidget.tsx"
               }
             },
@@ -121,9 +128,25 @@
               "displayName": "Cadence Queue",
               "description": "Current queue with playback controls.",
               "android": {
+                "minWidth": 180,
+                "minHeight": 110,
                 "targetCellWidth": 4,
                 "targetCellHeight": 3,
+                "resizeMode": "both",
                 "initialLayout": "./src/widgets/CadenceQueueWidget.tsx"
+              }
+            },
+            {
+              "name": "CadenceActions",
+              "displayName": "Cadence Shortcuts",
+              "description": "Search, shuffle all, resume playback, and more as the widget grows.",
+              "android": {
+                "minWidth": 40,
+                "minHeight": 40,
+                "targetCellWidth": 1,
+                "targetCellHeight": 1,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/CadenceActionsWidget.tsx"
               }
             }
           ]

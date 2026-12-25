@@ -24,6 +24,8 @@ import java.lang.ref.WeakReference
 
 object LockScreenBridge {
   private const val PREFS = "cadence_lock_screen"
+  private const val NOTICE_DISMISSED = "noticeDismissed"
+  private const val NOTICE_DISMISS_ACTION = "app.cadence.music.LOCK_SCREEN_NOTICE_DISMISSED"
   private const val LAUNCH_CHANNEL_ID = "cadence-lock-screen-launch"
   private const val LAUNCH_NOTIFICATION_ID = 2472
   private var launchPending = false
@@ -44,11 +46,34 @@ object LockScreenBridge {
     val enabled = readState(context).optBoolean("enabled", false)
     if (enabled) {
       start(context)
-      LockScreenService.start(context)
+      if (!isNoticeDismissed(context)) {
+        LockScreenService.start(context)
+      }
     } else {
+      setNoticeDismissed(context, false)
       cancelLaunchNotification(context)
       LockScreenService.stop(context)
     }
+  }
+
+  fun dismissNotice(context: Context) {
+    setNoticeDismissed(context, true)
+    val manager = context.applicationContext.getSystemService(NotificationManager::class.java)
+    manager.cancel(LockScreenService.notificationId())
+    LockScreenService.stop(context)
+    start(context)
+  }
+
+  private fun isNoticeDismissed(context: Context): Boolean {
+    return context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      .getBoolean(NOTICE_DISMISSED, false)
+  }
+
+  private fun setNoticeDismissed(context: Context, dismissed: Boolean) {
+    context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      .edit()
+      .putBoolean(NOTICE_DISMISSED, dismissed)
+      .apply()
   }
 
   fun start(context: Context) {
@@ -81,6 +106,29 @@ object LockScreenBridge {
       app.registerReceiver(next, filter)
     }
     receiver = next
+    val dismiss = object : BroadcastReceiver() {
+      override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == NOTICE_DISMISS_ACTION) {
+          dismissNotice(ctx)
+        }
+      }
+    }
+    val dismissFilter = IntentFilter(NOTICE_DISMISS_ACTION)
+    if (Build.VERSION.SDK_INT >= 33) {
+      app.registerReceiver(dismiss, dismissFilter, Context.RECEIVER_NOT_EXPORTED)
+    } else {
+      app.registerReceiver(dismiss, dismissFilter)
+    }
+  }
+
+  fun noticeDismissIntent(context: Context): PendingIntent {
+    val intent = Intent(NOTICE_DISMISS_ACTION).setPackage(context.packageName)
+    return PendingIntent.getBroadcast(
+      context,
+      2471,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
   }
 
   fun isKeyguardLocked(context: Context): Boolean {
@@ -348,10 +396,24 @@ object LockScreenBridge {
 class LockScreenService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
+  override fun onCreate() {
+    super.onCreate()
+    running = true
+  }
+
+  override fun onDestroy() {
+    running = false
+    foregroundStarted = false
+    super.onDestroy()
+  }
+
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     LockScreenBridge.start(this)
     HeadsetBridge.start(this)
-    startForeground(NOTIFICATION_ID, notification())
+    if (!foregroundStarted) {
+      startForeground(NOTIFICATION_ID, notification())
+      foregroundStarted = true
+    }
     return START_STICKY
   }
 
@@ -380,6 +442,7 @@ class LockScreenService : Service() {
       .setContentText("Music controls can appear above the lock screen.")
       .setSmallIcon(android.R.drawable.ic_media_play)
       .setContentIntent(pending)
+      .setDeleteIntent(LockScreenBridge.noticeDismissIntent(this))
       .setOngoing(true)
       .build()
   }
@@ -387,8 +450,15 @@ class LockScreenService : Service() {
   companion object {
     private const val CHANNEL_ID = "cadence-lock-screen"
     private const val NOTIFICATION_ID = 2471
+    @Volatile private var running = false
+    @Volatile private var foregroundStarted = false
+
+    fun notificationId(): Int = NOTIFICATION_ID
 
     fun start(context: Context) {
+      if (running) {
+        return
+      }
       val intent = Intent(context, LockScreenService::class.java)
       if (Build.VERSION.SDK_INT >= 26) {
         context.applicationContext.startForegroundService(intent)

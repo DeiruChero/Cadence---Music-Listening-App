@@ -55,7 +55,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "android:build": "expo run:android",
-    "postinstall": "node ./scripts/ensure-android-gradle-repos.js && node ./scripts/patch-expo-audio.js"
+    "postinstall": "node ./scripts/ensure-android-gradle-repos.js && node ./scripts/patch-expo-audio.js && node ./scripts/patch-expo-widgets.js"
   },
   "private": true,
   "expo": {
