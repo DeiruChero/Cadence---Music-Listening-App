@@ -8,7 +8,11 @@
     "scheme": "cadence",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/ios-icon-dark.png",
+        "tinted": "./assets/images/ios-icon-tinted.png"
+      },
       "supportsTablet": true,
       "infoPlist": {
         "UIBackgroundModes": [
@@ -20,6 +24,7 @@
     },
     "android": {
       "package": "app.cadence.music",
+      "icon": "./assets/images/icon.png",
       "adaptiveIcon": {
         "backgroundColor": "#12161A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -51,7 +56,7 @@
         {
           "backgroundColor": "#12161A",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 168
         }
       ],
       [
