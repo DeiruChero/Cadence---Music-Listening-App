@@ -6,6 +6,8 @@ declare class MusicLibraryModule extends NativeModule {
   getAudioTracks(): Promise<NativeAudioTrack[]>;
   getTrackArtwork?(trackId: string): Promise<string | null>;
   writeWidgetArtwork?(sourceUri: string, destinationUri: string, size: number): Promise<boolean>;
+  getArtworkColor?(sourceUri: string): Promise<string | null>;
+  setAppShortcuts?(search: string, shuffle: string, resume: string): void;
   getPlaybackEnvironment?(): {
     volume: number;
     maxVolume: number;

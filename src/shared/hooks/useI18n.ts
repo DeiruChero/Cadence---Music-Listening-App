@@ -18,6 +18,7 @@ function createI18n(language: LanguageId) {
   return {
     language,
     locale: localeTag(language),
+    isRTL: language === 'ar' || language === 'ur',
     t: (key: TranslationKey) => translate(language, key),
     tr,
     count: (value: number, singular: string) => translateCount(language, value, singular),

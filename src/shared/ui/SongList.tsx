@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SORT_FIELDS, SORT_MODES, sortSongs, type SongEntry, type SongSort } from '@/core/songSort';
@@ -9,6 +9,7 @@ import type { Track } from '@/core/types';
 import { DEFAULT_LIST_SORT, useSortStore } from '@/features/library/sortStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from './AppModal';
 
 import { EmptyState } from './EmptyState';
 import { SelectionActions } from './SelectionActions';
@@ -206,7 +207,7 @@ export function SongList({
         ) : null}
       </View>
 
-      <Modal transparent animationType="fade" visible={menuOpen} onRequestClose={() => setMenuOpen(false)}>
+      <AppModal transparent animationType="fade" visible={menuOpen} onRequestClose={() => setMenuOpen(false)}>
         <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
           <Pressable style={styles.dismiss} onPress={() => setMenuOpen(false)} />
           <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}>
@@ -252,7 +253,7 @@ export function SongList({
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
       {actionsOpen && selectedTracks.length > 0 ? (
         <SelectionActions

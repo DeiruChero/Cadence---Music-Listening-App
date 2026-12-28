@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from './AppModal';
 
 type Props = {
   onPlay: () => void;
@@ -33,7 +34,7 @@ export function SpeedPitchDialog({ onPlay, onClose }: Props) {
   ];
 
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('Close')} />
         <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
@@ -68,7 +69,7 @@ export function SpeedPitchDialog({ onPlay, onClose }: Props) {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

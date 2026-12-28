@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function SettingsLayout() {
   const { colors } = useAppTheme();
-  const { t } = useI18n();
+  const { t, isRTL } = useI18n();
 
   return (
     <Stack
@@ -14,8 +14,8 @@ export default function SettingsLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.text,
         headerTitleStyle: { color: colors.text },
-        contentStyle: { backgroundColor: colors.bg },
-        animation: 'slide_from_right',
+        contentStyle: { backgroundColor: colors.bg, direction: isRTL ? 'rtl' : 'ltr' },
+        animation: isRTL ? 'slide_from_left' : 'slide_from_right',
       }}>
       <Stack.Screen name="index" options={{ title: t('settings') }} />
       <Stack.Screen name="language" options={{ title: t('language') }} />

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Appearance, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDuration } from '@/core/format';
@@ -10,6 +10,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { WidgetPreview } from '@/features/widgets/WidgetPreview';
+import { loadArtworkColor, widgetPalette } from '@/features/widgets/widgetTheme';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
@@ -82,8 +83,9 @@ export default function WidgetSettingsScreen() {
   const currentIndex = usePlayerStore((state) => state.currentIndex);
   const favoriteIds = useLibraryStore((state) => state.favoriteIds);
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('simple');
-  const [loadedArtwork, setLoadedArtwork] = useState<{ id: string; uri: string | null } | null>(null);
+  const [loadedArtwork, setLoadedArtwork] = useState<{ id: string; uri: string | null; color: string | null } | null>(null);
   const artworkUri = track && loadedArtwork?.id === track.id ? loadedArtwork.uri : null;
+  const artworkColor = track && loadedArtwork?.id === track.id ? loadedArtwork.color : null;
   const selected = TABS.find((item) => item.id === tab) ?? TABS[0];
   const controls = selected.kind === 'widgetSimple' ? widgetSimple : selected.kind === 'widgetAdvanced' ? widgetAdvanced : widgetQueue;
 
@@ -92,21 +94,19 @@ export default function WidgetSettingsScreen() {
       return;
     }
     let alive = true;
-    void loadTrackArtwork(track.id, track.artworkUri).then((uri) => {
-      if (alive) setLoadedArtwork({ id: track.id, uri });
+    void Promise.all([loadTrackArtwork(track.id, track.artworkUri), loadArtworkColor(track)]).then(([uri, color]) => {
+      if (alive) setLoadedArtwork({ id: track.id, uri, color });
     });
     return () => {
       alive = false;
     };
   }, [track]);
 
-  const systemDark = Appearance.getColorScheme() !== 'light';
-  const dark = widgetTheme === 'dark' || widgetTheme === 'album' || (widgetTheme === 'system' && systemDark);
-  const previewBackground = dark ? '#101418' : '#F6F3EE';
-  const previewText = dark ? '#F4F1EA' : '#1B1F24';
-  const previewMuted = dark ? '#9AA3AD' : '#66707A';
-  const previewSurface = previewBackground === '#101418' ? '16,20,24' : '246,243,238';
-  const previewFill = `rgba(${previewSurface},${(100 - widgetTransparency) / 100})`;
+  const palette = widgetPalette(widgetTheme, artworkColor);
+  const previewAlpha = Math.round(((100 - widgetTransparency) / 100) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  const previewFill = `${palette.background}${previewAlpha}`;
   const queueStart = Math.max(0, Math.min(currentIndex - 1, tracks.length - 5));
   const queueItems = tracks.slice(queueStart, queueStart + 5).map((item, offset) => ({
     number: queueStart + offset + 1,
@@ -159,9 +159,9 @@ export default function WidgetSettingsScreen() {
           favorite={track ? favoriteIds.has(track.id) : false}
           artworkUri={artworkUri}
           background={previewFill}
-          text={previewText}
-          muted={previewMuted}
-          accent={colors.accent}
+          text={palette.text}
+          muted={palette.muted}
+          accent={palette.accent ?? colors.accent}
           controls={controls}
           queueItems={queueItems}
           queueHeading={tracks.length ? `${tr('Current Queue')} (${currentIndex + 1}/${tracks.length})` : tr('Current Queue')}

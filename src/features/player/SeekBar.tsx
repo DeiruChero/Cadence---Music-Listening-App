@@ -78,7 +78,7 @@ export function SeekBar({ positionMs, durationMs, onSeek }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%' },
+  wrap: { width: '100%', direction: 'ltr' },
   hit: {
     height: 32,
     justifyContent: 'center',

@@ -31,7 +31,9 @@ import { OverflowMenu } from '@/shared/ui/OverflowMenu';
 
 export default function HomeScreen() {
   const { colors, onAccent } = useAppTheme();
-  const { t, tr } = useI18n();
+  const { t, tr, isRTL } = useI18n();
+  // In right-to-left layouts the next tab sits on the left.
+  const flow = isRTL ? -1 : 1;
   const permissionGranted = useLibraryStore((state) => state.permissionGranted);
   const error = useLibraryStore((state) => state.error);
   const tracks = useLibraryStore((state) => state.tracks);
@@ -135,9 +137,9 @@ export default function HomeScreen() {
       const from = tabOrder.indexOf(section);
       const to = tabOrder.indexOf(next);
       const step = direction === 0 ? (to > from ? 1 : -1) : direction;
-      slideTo(next, step, 280);
+      slideTo(next, step * flow, 280);
     },
-    [section, slideTo, tabOrder],
+    [flow, section, slideTo, tabOrder],
   );
 
   const settleSwipe = useCallback(
@@ -146,8 +148,10 @@ export default function HomeScreen() {
         return;
       }
       const index = tabOrder.indexOf(section);
-      const forward = translationX <= -56 || velocityX <= -700;
-      const backward = translationX >= 56 || velocityX >= 700;
+      const moved = translationX * flow;
+      const speed = velocityX * flow;
+      const forward = moved <= -56 || speed <= -700;
+      const backward = moved >= 56 || speed >= 700;
       const next = forward ? tabOrder[index + 1] : backward ? tabOrder[index - 1] : undefined;
       if (!next) {
         shift.set(withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) }, (finished) => {
@@ -157,7 +161,7 @@ export default function HomeScreen() {
         }));
         return;
       }
-      const step = forward ? 1 : -1;
+      const step = (forward ? 1 : -1) * flow;
       busy.current = true;
       history.current = [...history.current.slice(-30), section];
       incomingIndex.set(tabOrder.indexOf(next));
@@ -171,7 +175,7 @@ export default function HomeScreen() {
       }
       void Haptics.selectionAsync();
     },
-    [incomingIndex, peer, peerIndex, peerSide, section, shift, showPeer, startSlide, tabOrder],
+    [flow, incomingIndex, peer, peerIndex, peerSide, section, shift, showPeer, startSlide, tabOrder],
   );
 
   const swipe = usePanGesture({
@@ -184,7 +188,7 @@ export default function HomeScreen() {
       }
       const index = tabOrder.indexOf(section);
       const side = event.translationX < 0 ? 1 : -1;
-      const neighbor = side === 1 ? tabOrder[index + 1] : tabOrder[index - 1];
+      const neighbor = tabOrder[index + side * flow];
       showPeer(neighbor ?? null, side);
       shift.set(neighbor ? event.translationX : event.translationX * 0.28);
     },

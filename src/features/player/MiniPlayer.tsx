@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   progress: {
+    direction: 'ltr',
     height: 2,
   },
   progressFill: {

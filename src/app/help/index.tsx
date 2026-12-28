@@ -15,8 +15,8 @@ import { SettingsRow } from '@/shared/ui/SettingsRow';
 type Social = {
   name: string;
   icon: keyof typeof Ionicons.glyphMap;
-  handle?: string;
-  url?: string;
+  handle: string;
+  url: string;
 };
 
 const SOCIALS: Social[] = [
@@ -29,13 +29,9 @@ const SOCIALS: Social[] = [
     handle: 'Nitansh Koshta',
     url: 'https://www.linkedin.com/in/nitansh-koshta-3a171224a',
   },
-  { name: 'YouTube', icon: 'logo-youtube' },
 ];
 
 async function openSocial(social: Social) {
-  if (!social.url) {
-    return;
-  }
   try {
     await Linking.openURL(social.url);
   } catch {
@@ -79,21 +75,19 @@ export default function HelpScreen() {
         {SOCIALS.map((item) => (
           <PressableScale
             key={item.name}
-            disabled={!item.url}
             accessibilityRole="link"
-            accessibilityLabel={item.url ? `${item.name}, ${item.handle}` : `${item.name}, ${tr('Link coming later')}`}
+            accessibilityLabel={`${item.name}, ${item.handle}`}
             onPress={() => void openSocial(item)}
             style={[styles.social, { borderBottomColor: colors.border }]}>
             <Ionicons name={item.icon} size={20} color={colors.text} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.socialName, { color: colors.text }]}>{item.name}</Text>
-              <Text style={{ color: colors.muted }}>{item.handle ?? tr('Link coming later')}</Text>
+              <Text style={{ color: colors.muted }}>{item.handle}</Text>
             </View>
-            {item.url ? <Ionicons name="open-outline" size={18} color={colors.muted} /> : null}
+            <Ionicons name="open-outline" size={18} color={colors.muted} />
           </PressableScale>
         ))}
 
-        <SettingsRow title={tr('Like this app?')} subtitle={tr('Coming later')} onPress={() => undefined} />
         <SettingsRow
           title={tr('Share')}
           onPress={() => {

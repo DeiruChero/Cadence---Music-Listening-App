@@ -43,7 +43,8 @@
         "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "POST_NOTIFICATIONS",
         "WAKE_LOCK"
-      ]
+      ],
+      "versionCode": 2
     },
     "web": {
       "output": "single",
@@ -96,7 +97,7 @@
       "./plugins/withShortNativePaths",
       "./plugins/withAndroidGradleRepos",
       "./plugins/withCadenceLockScreen",
-      "./plugins/withCadenceShortcuts",
+      "./plugins/withCadenceWidgets",
       [
         "expo-widgets",
         {
@@ -156,7 +157,8 @@
             }
           ]
         }
-      ]
+      ],
+      "./plugins/withCadenceSigning"
     ],
     "experiments": {
       "typedRoutes": true,

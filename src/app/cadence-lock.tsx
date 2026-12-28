@@ -32,6 +32,7 @@ import { SeekBar } from '@/features/player/SeekBar';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { PlaylistPicker } from '@/shared/ui/PlaylistPicker';
 
 const QUEUE_ROW_HEIGHT = 58;
 
@@ -104,7 +105,7 @@ const LockQueuePanel = memo(function LockQueuePanel({
   onPick: (index: number) => void;
   onPlayAll: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, isRTL } = useI18n();
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
   const visible = useMemo(() => {
@@ -128,7 +129,7 @@ const LockQueuePanel = memo(function LockQueuePanel({
     <SafeAreaView style={styles.queueSafe}>
       <View style={styles.queueTop}>
         <LockPress label={t('lockScreenBack')} onPress={onBack} style={styles.topButton}>
-          <Ionicons name="arrow-back" size={24} color="#F4F1EA" />
+          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={24} color="#F4F1EA" />
         </LockPress>
         <Text style={styles.queueHeading}>{t('lockScreenQueue')}</Text>
         <LockPress label={t('lockScreenPlayAll')} onPress={onPlayAll} style={styles.topButton}>
@@ -193,6 +194,8 @@ export default function CadenceLockScreen() {
   const [loaded, setLoaded] = useState<{ id: string; artworkUri: string | null; lyrics: string | null } | null>(null);
   const [showLyrics, setShowLyrics] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [playlistTrack, setPlaylistTrack] = useState<Track | null>(null);
+  const pickerOpen = playlistTrack !== null;
   const [now, setNow] = useState(() => new Date());
   const artworkUri = track && loaded?.id === track.id ? loaded.artworkUri : null;
   const lyrics = track && loaded?.id === track.id ? loaded.lyrics : null;
@@ -304,6 +307,10 @@ export default function CadenceLockScreen() {
       }
     };
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pickerOpen) {
+        setPlaylistTrack(null);
+        return true;
+      }
       if (queueOpen) {
         setQueueOpen(false);
         return true;
@@ -328,13 +335,14 @@ export default function CadenceLockScreen() {
       unlock.remove();
       appState.remove();
     };
-  }, [queueOpen, settings.lockScreenHideIfUnlocked]);
+  }, [pickerOpen, queueOpen, settings.lockScreenHideIfUnlocked]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) =>
           !queueOpen &&
+          !pickerOpen &&
           settings.lockScreenSwipeTracks &&
           Math.abs(gesture.dy) > 24 &&
           Math.abs(gesture.dy) > Math.abs(gesture.dx),
@@ -344,7 +352,7 @@ export default function CadenceLockScreen() {
           if (gesture.dy > 60) previous();
         },
       }),
-    [next, previous, queueOpen, settings.lockScreenSwipeTracks],
+    [next, pickerOpen, previous, queueOpen, settings.lockScreenSwipeTracks],
   );
 
   const background =
@@ -435,9 +443,15 @@ export default function CadenceLockScreen() {
                 <Ionicons name="play-forward" size={26} color="#F4F1EA" />
               </LockPress>
             ) : null}
-            <LockPress label={t('lockScreenCloseHint')} onPress={closeLockScreen} style={styles.control}>
-              <Ionicons name="close" size={28} color="#F4F1EA" />
-            </LockPress>
+            {settings.lockScreenPlaylistInsteadOfClose && isPlaying && track ? (
+              <LockPress label={tr('Add to playlist')} onPress={() => setPlaylistTrack(track)} style={styles.control}>
+                <Ionicons name="add-circle-outline" size={28} color="#F4F1EA" />
+              </LockPress>
+            ) : (
+              <LockPress label={t('lockScreenCloseHint')} onPress={closeLockScreen} style={styles.control}>
+                <Ionicons name="close" size={28} color="#F4F1EA" />
+              </LockPress>
+            )}
           </View>
 
           <View style={styles.brand}>
@@ -446,6 +460,9 @@ export default function CadenceLockScreen() {
           </View>
         </SafeAreaView>
       )}
+      {playlistTrack ? (
+        <PlaylistPicker inline tracks={[playlistTrack]} onClose={() => setPlaylistTrack(null)} />
+      ) : null}
     </View>
   );
 }
@@ -464,7 +481,7 @@ const styles = StyleSheet.create({
   meta: { color: '#C9C2B6', fontSize: 15, fontWeight: '400', textAlign: 'center', marginTop: 4 },
   lyrics: { maxHeight: 220 },
   lyricsText: { color: '#F4F1EA', lineHeight: 22, textAlign: 'center' },
-  controls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  controls: { direction: 'ltr', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   control: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   play: {
     width: 62,

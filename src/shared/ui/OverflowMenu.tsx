@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { BackHandler, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from './AppModal';
 
 export function OverflowMenu() {
   const { colors } = useAppTheme();
@@ -35,7 +36,7 @@ export function OverflowMenu() {
       <Pressable onPress={() => setOpen(true)} style={styles.iconBtn} hitSlop={8}>
         <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <AppModal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setOpen(false)}>
           <View style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             {items.map((item) => (
@@ -54,7 +55,7 @@ export function OverflowMenu() {
             ))}
           </View>
         </Pressable>
-      </Modal>
+      </AppModal>
     </>
   );
 }
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'flex-end',
     paddingTop: 56,
-    paddingRight: 12,
+    paddingEnd: 12,
   },
   menu: {
     minWidth: 220,

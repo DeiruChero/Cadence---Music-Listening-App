@@ -3,6 +3,7 @@ import { memo, useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { Artwork } from '@/shared/ui/Artwork';
 import { PressableScale } from '@/shared/ui/PressableScale';
 
@@ -29,6 +30,7 @@ const CollectionRow = memo(function CollectionRow({
   onPress: (item: CollectionItem) => void;
 }) {
   const { colors } = useAppTheme();
+  const { isRTL } = useI18n();
   return (
     <PressableScale onPress={() => onPress(item)} style={[styles.row, { borderBottomColor: colors.border }]}>
       {item.artworkUri !== undefined ? (
@@ -46,7 +48,7 @@ const CollectionRow = memo(function CollectionRow({
           {item.subtitle}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
     </PressableScale>
   );
 });

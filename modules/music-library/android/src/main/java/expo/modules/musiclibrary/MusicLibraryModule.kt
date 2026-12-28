@@ -241,6 +241,69 @@ class MusicLibraryModule : Module() {
   }
 
   @JS
+  suspend fun getArtworkColor(sourceUri: String): String? = withContext(Dispatchers.IO) {
+    try {
+      val bytes = openSourceStream(androidContext, sourceUri)?.use { it.readBytes() } ?: return@withContext null
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+      val shortest = minOf(bounds.outWidth, bounds.outHeight)
+      if (shortest <= 0) return@withContext null
+      var sample = 1
+      while (shortest / (sample * 2) >= 48) sample *= 2
+      val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        ?: return@withContext null
+      val small = Bitmap.createScaledBitmap(decoded, 32, 32, true)
+      val pixels = IntArray(32 * 32)
+      small.getPixels(pixels, 0, 32, 0, 0, 32, 32)
+      // Group pixels by hue and weight colourful ones so the widget picks up the artwork's character.
+      val weights = FloatArray(13)
+      val sums = Array(13) { FloatArray(3) }
+      val hsv = FloatArray(3)
+      for (pixel in pixels) {
+        android.graphics.Color.colorToHSV(pixel, hsv)
+        val bucket = if (hsv[1] < 0.18f || hsv[2] < 0.12f) 12 else ((hsv[0] / 30f).toInt() % 12)
+        val weight = if (bucket == 12) 0.25f else 0.5f + hsv[1] * hsv[2] * 2f
+        weights[bucket] += weight
+        sums[bucket][0] += android.graphics.Color.red(pixel) * weight
+        sums[bucket][1] += android.graphics.Color.green(pixel) * weight
+        sums[bucket][2] += android.graphics.Color.blue(pixel) * weight
+      }
+      val best = weights.indices.maxByOrNull { weights[it] } ?: return@withContext null
+      val total = weights[best]
+      if (total <= 0f) return@withContext null
+      val r = (sums[best][0] / total).toInt().coerceIn(0, 255)
+      val g = (sums[best][1] / total).toInt().coerceIn(0, 255)
+      val b = (sums[best][2] / total).toInt().coerceIn(0, 255)
+      String.format(java.util.Locale.US, "#%02X%02X%02X", r, g, b)
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  @JS
+  fun setAppShortcuts(search: String, shuffle: String, resume: String) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
+    try {
+      val context = androidContext
+      val manager = context.getSystemService(android.content.pm.ShortcutManager::class.java) ?: return
+      val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component ?: return
+      val icon = context.applicationInfo.icon
+      val shortcuts = listOf("search" to search, "shuffle" to shuffle, "resume" to resume).mapIndexed { index, (id, label) ->
+        android.content.pm.ShortcutInfo.Builder(context, "cadence_$id")
+          .setShortLabel(label)
+          .setLongLabel(label)
+          .setIcon(android.graphics.drawable.Icon.createWithResource(context, icon))
+          .setRank(index)
+          .setIntent(Intent(Intent.ACTION_VIEW, Uri.parse("cadence://$id")).setComponent(launch))
+          .build()
+      }
+      manager.dynamicShortcuts = shortcuts
+    } catch (_: Exception) {
+      // Shortcuts are optional when the launcher limits updates.
+    }
+  }
+
+  @JS
   fun getPlaybackEnvironment(): PlaybackEnvironmentRecord {
     HeadsetBridge.start(androidContext)
     val audio = androidContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager

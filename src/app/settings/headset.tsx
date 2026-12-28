@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { HeadsetPressAction } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from '@/shared/ui/AppModal';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { SettingsToggle } from '@/shared/ui/SettingsToggle';
 
@@ -79,7 +80,7 @@ export default function HeadsetSettingsScreen() {
           <Text style={[styles.link, { color: colors.muted }]}>{t('headsetDeviceNote')}</Text>
         </Pressable>
       </ScrollView>
-      <Modal transparent animationType="fade" visible={dialog !== null} onRequestClose={() => setDialog(null)}>
+      <AppModal transparent animationType="fade" visible={dialog !== null} onRequestClose={() => setDialog(null)}>
         <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
           <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
             {dialog === 'delays' ? (
@@ -97,7 +98,7 @@ export default function HeadsetSettingsScreen() {
             </Pressable>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }

@@ -2,7 +2,7 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AlbumArtTapAction, Track } from '@/core/types';
@@ -12,6 +12,7 @@ import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from '@/shared/ui/AppModal';
 import { Artwork } from '@/shared/ui/Artwork';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PlaylistPicker } from '@/shared/ui/PlaylistPicker';
@@ -172,7 +173,7 @@ export function NowPlayingPane() {
       </View>
       {pickerTrack ? <PlaylistPicker tracks={[pickerTrack]} onClose={() => setPickerTrack(null)} /> : null}
 
-      <Modal transparent animationType="fade" visible={menuOpen} onRequestClose={() => setMenuOpen(false)}>
+      <AppModal transparent animationType="fade" visible={menuOpen} onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setMenuOpen(false)}>
           <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
             <Pressable
@@ -210,9 +211,9 @@ export function NowPlayingPane() {
             </Pressable>
           </View>
         </Pressable>
-      </Modal>
+      </AppModal>
 
-      <Modal transparent animationType="fade" visible={tapMenuOpen} onRequestClose={() => setTapMenuOpen(false)}>
+      <AppModal transparent animationType="fade" visible={tapMenuOpen} onRequestClose={() => setTapMenuOpen(false)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setTapMenuOpen(false)}>
           <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
             {TAP_OPTIONS.map((option) => (
@@ -229,9 +230,9 @@ export function NowPlayingPane() {
             ))}
           </View>
         </Pressable>
-      </Modal>
+      </AppModal>
 
-      <Modal visible={viewerOpen} animationType="fade" onRequestClose={() => setViewerOpen(false)}>
+      <AppModal visible={viewerOpen} animationType="fade" onRequestClose={() => setViewerOpen(false)}>
         <View style={[styles.viewer, { backgroundColor: '#000' }]}>
           <Artwork uri={track.artworkUri} trackId={track.id} size={viewerSize} radius={0} />
           <View style={styles.viewerActions}>
@@ -243,9 +244,9 @@ export function NowPlayingPane() {
             </Pressable>
           </View>
         </View>
-      </Modal>
+      </AppModal>
 
-      <Modal transparent animationType="fade" visible={lyrics != null} onRequestClose={() => setLyrics(null)}>
+      <AppModal transparent animationType="fade" visible={lyrics != null} onRequestClose={() => setLyrics(null)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setLyrics(null)}>
           <View style={[styles.sheet, { backgroundColor: colors.surface, maxHeight: '70%', paddingBottom: insets.bottom + 20 }]}>
             <Text style={[styles.sheetTitle, { color: colors.text }]}>{tr('Lyrics')}</Text>
@@ -254,7 +255,7 @@ export function NowPlayingPane() {
             </ScrollView>
           </View>
         </Pressable>
-      </Modal>
+      </AppModal>
     </View>
   );
 }
@@ -310,6 +311,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   controls: {
+    direction: 'ltr',
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',

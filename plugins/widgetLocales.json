@@ -1,0 +1,132 @@
+{
+  "hi": {
+    "cadence_simple_display_name": "Cadence सरल",
+    "cadence_simple_description": "मौजूदा गाना चलाएँ, रोकें और बदलें।",
+    "cadence_advanced_display_name": "Cadence उन्नत",
+    "cadence_advanced_description": "वैकल्पिक सीक, प्लेलिस्ट और पसंदीदा बटनों के साथ प्लेबैक नियंत्रण।",
+    "cadence_queue_display_name": "Cadence कतार",
+    "cadence_queue_description": "प्लेबैक नियंत्रणों के साथ मौजूदा कतार।",
+    "cadence_actions_display_name": "Cadence शॉर्टकट",
+    "cadence_actions_description": "खोजें, सभी शफ़ल करें, प्लेबैक फिर से शुरू करें, और विजेट बड़ा करने पर और भी।"
+  },
+  "ja": {
+    "cadence_simple_display_name": "Cadence シンプル",
+    "cadence_simple_description": "再生中の曲を再生、一時停止、スキップします。",
+    "cadence_advanced_display_name": "Cadence アドバンス",
+    "cadence_advanced_description": "シーク、プレイリスト、お気に入りボタンを追加できる再生コントロール。",
+    "cadence_queue_display_name": "Cadence キュー",
+    "cadence_queue_description": "再生コントロール付きの現在のキュー。",
+    "cadence_actions_display_name": "Cadence ショートカット",
+    "cadence_actions_description": "検索、すべてシャッフル、再生の再開など。ウィジェットを広げるとさらに表示されます。"
+  },
+  "ur": {
+    "cadence_simple_display_name": "Cadence سادہ",
+    "cadence_simple_description": "موجودہ گانا چلائیں، روکیں اور بدلیں۔",
+    "cadence_advanced_display_name": "Cadence ایڈوانسڈ",
+    "cadence_advanced_description": "اختیاری سیک، پلے لسٹ اور پسندیدہ بٹنوں کے ساتھ پلے بیک کنٹرولز۔",
+    "cadence_queue_display_name": "Cadence قطار",
+    "cadence_queue_description": "پلے بیک کنٹرولز کے ساتھ موجودہ قطار۔",
+    "cadence_actions_display_name": "Cadence شارٹ کٹس",
+    "cadence_actions_description": "تلاش، سب شفل کریں، پلے بیک دوبارہ شروع کریں، اور ویجیٹ بڑا کرنے پر مزید۔"
+  },
+  "ko": {
+    "cadence_simple_display_name": "Cadence 심플",
+    "cadence_simple_description": "현재 곡을 재생, 일시정지하고 건너뜁니다.",
+    "cadence_advanced_display_name": "Cadence 고급",
+    "cadence_advanced_description": "탐색, 재생목록, 즐겨찾기 버튼을 추가할 수 있는 재생 컨트롤입니다.",
+    "cadence_queue_display_name": "Cadence 대기열",
+    "cadence_queue_description": "재생 컨트롤이 포함된 현재 대기열입니다.",
+    "cadence_actions_display_name": "Cadence 바로가기",
+    "cadence_actions_description": "검색, 전체 셔플, 재생 재개 등 위젯을 키우면 더 많은 기능이 표시됩니다."
+  },
+  "id": {
+    "cadence_simple_display_name": "Cadence Sederhana",
+    "cadence_simple_description": "Putar, jeda, dan lewati lagu saat ini.",
+    "cadence_advanced_display_name": "Cadence Lanjutan",
+    "cadence_advanced_description": "Kontrol pemutaran dengan tombol opsional untuk geser, playlist, dan favorit.",
+    "cadence_queue_display_name": "Cadence Antrean",
+    "cadence_queue_description": "Antrean saat ini dengan kontrol pemutaran.",
+    "cadence_actions_display_name": "Cadence Pintasan",
+    "cadence_actions_description": "Cari, acak semua, lanjutkan pemutaran, dan lainnya saat widget diperbesar."
+  },
+  "es": {
+    "cadence_simple_display_name": "Cadence Simple",
+    "cadence_simple_description": "Reproduce, pausa y salta la canción actual.",
+    "cadence_advanced_display_name": "Cadence Avanzado",
+    "cadence_advanced_description": "Controles de reproducción con botones opcionales de avance, lista y favoritos.",
+    "cadence_queue_display_name": "Cadence Cola",
+    "cadence_queue_description": "Cola actual con controles de reproducción.",
+    "cadence_actions_display_name": "Cadence Accesos directos",
+    "cadence_actions_description": "Busca, reproduce todo en aleatorio, reanuda la reproducción y más al ampliar el widget."
+  },
+  "ar": {
+    "cadence_simple_display_name": "Cadence بسيط",
+    "cadence_simple_description": "شغّل الأغنية الحالية وأوقفها مؤقتًا وتخطَّها.",
+    "cadence_advanced_display_name": "Cadence متقدم",
+    "cadence_advanced_description": "عناصر تحكم بالتشغيل مع أزرار اختيارية للتقديم وقائمة التشغيل والمفضلة.",
+    "cadence_queue_display_name": "Cadence قائمة الانتظار",
+    "cadence_queue_description": "قائمة الانتظار الحالية مع عناصر التحكم بالتشغيل.",
+    "cadence_actions_display_name": "Cadence اختصارات",
+    "cadence_actions_description": "البحث وتشغيل الكل عشوائيًا واستئناف التشغيل والمزيد عند تكبير الأداة."
+  },
+  "zh": {
+    "cadence_simple_display_name": "Cadence 简洁",
+    "cadence_simple_description": "播放、暂停和切换当前歌曲。",
+    "cadence_advanced_display_name": "Cadence 高级",
+    "cadence_advanced_description": "播放控件，可选快进快退、播放列表和收藏按钮。",
+    "cadence_queue_display_name": "Cadence 播放队列",
+    "cadence_queue_description": "带播放控件的当前播放队列。",
+    "cadence_actions_display_name": "Cadence 快捷方式",
+    "cadence_actions_description": "搜索、随机播放全部、继续播放，放大小组件可显示更多。"
+  },
+  "pt": {
+    "cadence_simple_display_name": "Cadence Simples",
+    "cadence_simple_description": "Reproduza, pause e pule a música atual.",
+    "cadence_advanced_display_name": "Cadence Avançado",
+    "cadence_advanced_description": "Controles de reprodução com botões opcionais de avanço, playlist e favoritos.",
+    "cadence_queue_display_name": "Cadence Fila",
+    "cadence_queue_description": "Fila atual com controles de reprodução.",
+    "cadence_actions_display_name": "Cadence Atalhos",
+    "cadence_actions_description": "Pesquise, embaralhe tudo, retome a reprodução e mais ao ampliar o widget."
+  },
+  "fr": {
+    "cadence_simple_display_name": "Cadence Simple",
+    "cadence_simple_description": "Lisez, mettez en pause et passez le morceau en cours.",
+    "cadence_advanced_display_name": "Cadence Avancé",
+    "cadence_advanced_description": "Commandes de lecture avec boutons facultatifs d'avance, de playlist et de favoris.",
+    "cadence_queue_display_name": "Cadence File d'attente",
+    "cadence_queue_description": "File d'attente en cours avec commandes de lecture.",
+    "cadence_actions_display_name": "Cadence Raccourcis",
+    "cadence_actions_description": "Rechercher, tout lire en aléatoire, reprendre la lecture, et plus en agrandissant le widget."
+  },
+  "de": {
+    "cadence_simple_display_name": "Cadence Einfach",
+    "cadence_simple_description": "Den aktuellen Titel abspielen, pausieren und überspringen.",
+    "cadence_advanced_display_name": "Cadence Erweitert",
+    "cadence_advanced_description": "Wiedergabesteuerung mit optionalen Tasten zum Spulen, für Playlists und Favoriten.",
+    "cadence_queue_display_name": "Cadence Warteschlange",
+    "cadence_queue_description": "Aktuelle Warteschlange mit Wiedergabesteuerung.",
+    "cadence_actions_display_name": "Cadence Verknüpfungen",
+    "cadence_actions_description": "Suchen, alles zufällig abspielen, Wiedergabe fortsetzen und mehr, wenn das Widget größer wird."
+  },
+  "bn": {
+    "cadence_simple_display_name": "Cadence সাধারণ",
+    "cadence_simple_description": "বর্তমান গান চালান, থামান ও বদলান।",
+    "cadence_advanced_display_name": "Cadence উন্নত",
+    "cadence_advanced_description": "ঐচ্ছিক সিক, প্লেলিস্ট ও প্রিয় বোতামসহ প্লেব্যাক নিয়ন্ত্রণ।",
+    "cadence_queue_display_name": "Cadence সারি",
+    "cadence_queue_description": "প্লেব্যাক নিয়ন্ত্রণসহ বর্তমান সারি।",
+    "cadence_actions_display_name": "Cadence শর্টকাট",
+    "cadence_actions_description": "খুঁজুন, সব শাফল করুন, প্লেব্যাক আবার চালু করুন এবং উইজেট বড় করলে আরও।"
+  },
+  "ta": {
+    "cadence_simple_display_name": "Cadence எளிய",
+    "cadence_simple_description": "தற்போதைய பாடலை இயக்கவும், இடைநிறுத்தவும், மாற்றவும்.",
+    "cadence_advanced_display_name": "Cadence மேம்பட்ட",
+    "cadence_advanced_description": "விருப்பமான நகர்த்தல், பிளேலிஸ்ட் மற்றும் பிடித்தவை பொத்தான்களுடன் இயக்கக் கட்டுப்பாடுகள்.",
+    "cadence_queue_display_name": "Cadence வரிசை",
+    "cadence_queue_description": "இயக்கக் கட்டுப்பாடுகளுடன் தற்போதைய வரிசை.",
+    "cadence_actions_display_name": "Cadence குறுக்குவழிகள்",
+    "cadence_actions_description": "தேடல், அனைத்தையும் கலைத்து இயக்கு, இயக்கத்தைத் தொடர், விட்ஜெட்டைப் பெரிதாக்கினால் மேலும்."
+  }
+}

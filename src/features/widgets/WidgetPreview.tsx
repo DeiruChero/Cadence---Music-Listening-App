@@ -123,7 +123,7 @@ export function WidgetPreview({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginHorizontal: 16, marginBottom: 12, gap: 8 },
+  wrap: { direction: 'ltr', marginHorizontal: 16, marginBottom: 12, gap: 8 },
   card: { borderRadius: 22, padding: 12 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   art: { width: 80, height: 80, borderRadius: 14 },

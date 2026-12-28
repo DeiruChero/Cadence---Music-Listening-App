@@ -5,7 +5,7 @@ import { addUserInteractionListener, widgetsDirectory } from 'expo-widgets';
 import { formatDuration } from '@/core/format';
 import { translateMetadata, translatePhrase } from '@/core/i18n';
 import { ACCENTS } from '@/core/theme';
-import type { LanguageId, Track, WidgetControls, WidgetThemePreference } from '@/core/types';
+import type { LanguageId, Track, WidgetControls } from '@/core/types';
 import { artworkRevision, loadTrackArtwork, subscribeArtwork } from '@/features/library/artwork';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
@@ -19,6 +19,7 @@ import { WIDGET_LABELS, type CadenceWidgetProps } from '@/widgets/cadenceWidgetU
 
 import MusicLibrary from '../../../modules/music-library';
 import { WIDGET_ICONS } from './widgetIconData';
+import { loadArtworkColor, widgetPalette } from './widgetTheme';
 
 // Android drops widget updates whose RemoteViews payload grows too large.
 const QUEUE_LIMIT = 100;
@@ -49,15 +50,6 @@ function withAlpha(hex: string, transparency: number): string {
     .toString(16)
     .padStart(2, '0');
   return `#${clean}${alpha}`;
-}
-
-function themeColors(theme: WidgetThemePreference) {
-  const systemDark = Appearance.getColorScheme() !== 'light';
-  const dark = theme === 'dark' || theme === 'album' || (theme === 'system' && systemDark);
-  if (!dark) {
-    return { background: '#F6F3EE', text: '#1B1F24', muted: '#66707A', chip: '#1B1F2414', divider: '#1B1F241A' };
-  }
-  return { background: '#101418', text: '#F4F1EA', muted: '#A7AFB8', chip: '#FFFFFF1F', divider: '#FFFFFF1A' };
 }
 
 function ensureIcons(): string {
@@ -176,6 +168,7 @@ async function publishWidgets(): Promise<void> {
   const settingsBefore = useSettingsStore.getState();
   const wantsArt = settingsBefore.widgetSimple.albumArt || settingsBefore.widgetAdvanced.albumArt || settingsBefore.widgetQueue.albumArt;
   const art = wantsArt ? await resolveArtwork(initialTrack) : '';
+  const artworkColor = settingsBefore.widgetTheme === 'album' ? await loadArtworkColor(initialTrack) : null;
 
   const player = usePlayerStore.getState();
   const settings = useSettingsStore.getState();
@@ -185,7 +178,7 @@ async function publishWidgets(): Promise<void> {
     return;
   }
   const favorite = track ? useLibraryStore.getState().favoriteIds.has(track.id) : false;
-  const colors = themeColors(settings.widgetTheme);
+  const colors = widgetPalette(settings.widgetTheme, artworkColor);
   const accent = ACCENTS[settings.accentColor] ?? ACCENTS.golden;
   const language = settings.language;
   const tr = (phrase: string) => translatePhrase(language, phrase);
@@ -194,8 +187,8 @@ async function publishWidgets(): Promise<void> {
     background: withAlpha(colors.background, settings.widgetTransparency),
     text: colors.text,
     muted: colors.muted,
-    accent: accent.color,
-    onAccent: accent.onAccent,
+    accent: colors.accent ?? accent.color,
+    onAccent: colors.onAccent ?? accent.onAccent,
     chip: colors.chip,
     iconDir: icons,
   };

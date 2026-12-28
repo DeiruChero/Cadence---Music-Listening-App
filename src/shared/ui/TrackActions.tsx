@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { exportTracksAsM3u, shareSongFiles } from '@/features/library/playlistExport';
@@ -9,6 +9,7 @@ import { addTrackToPlaylist } from '@/core/db/playlistRepo';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from './AppModal';
 
 type Props = {
   track: Track | null;
@@ -33,7 +34,7 @@ export function TrackActions({ track, onClose, onRemove }: Props) {
   }
 
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" visible onRequestClose={onClose}>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose}>
         <Pressable style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
           <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
@@ -68,7 +69,7 @@ export function TrackActions({ track, onClose, onRemove }: Props) {
           ))}
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   );
 }
 

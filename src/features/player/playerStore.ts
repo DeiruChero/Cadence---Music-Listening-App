@@ -11,7 +11,7 @@ import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useEqualizerStore } from './equalizerStore';
 
 import {
-  applyGaplessPlayback,
+  applyPlaybackSettings,
   applySpeedAndPitch,
   configureAudioSession,
   getPlaylist,
@@ -20,6 +20,7 @@ import {
   onPlaylistCreated,
   repeatToLoop,
   resetPlaylist,
+  setNativeSleepAt,
   syncLockScreen,
 } from './audioEngine';
 import { beginPlayback, pausePlayback, playbackBlockedByVolume, startPlaybackMonitor } from './playbackPolicy';
@@ -187,7 +188,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       }
       onPlaylistCreated((playlist) => {
         applySpeedAndPitch(playlist, get().playbackSpeed, get().playbackPitch);
-        applyGaplessPlayback(playlist);
+        applyPlaybackSettings(playlist);
         playlist.addListener('playlistStatusUpdate', (status) => {
           const error = (status as { error?: { message?: string } }).error;
           if (!error) {
@@ -211,10 +212,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
             return;
           }
           // Skip the broken file instead of leaving playback stuck.
-          setTimeout(() => {
+          void Promise.resolve().then(() => {
             rebuildPlaylist(tracks, currentIndex + 1, repeatMode, 0).play();
             set({ currentIndex: currentIndex + 1, positionMs: 0 });
-          }, 0);
+          });
         });
         playlist.addListener('trackChanged', ({ currentIndex }) => {
           const state = get();
@@ -263,8 +264,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         },
       });
       useSettingsStore.subscribe((state, previous) => {
-        if (state.gaplessPlayback !== previous.gaplessPlayback) {
-          applyGaplessPlayback();
+        if (
+          state.gaplessPlayback !== previous.gaplessPlayback ||
+          state.fadeInMs !== previous.fadeInMs ||
+          state.fadeOutMs !== previous.fadeOutMs ||
+          state.pauseWhenDisconnected !== previous.pauseWhenDisconnected ||
+          state.preventUnwantedAutoplay !== previous.preventUnwantedAutoplay
+        ) {
+          applyPlaybackSettings();
         }
       });
 
@@ -546,19 +553,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       sleepTimer = null;
     }
     if (!minutes) {
+      setNativeSleepAt(null);
       set({ sleepAt: null });
       return;
     }
     const sleepAt = Date.now() + minutes * 60_000;
     set({ sleepAt, sleepSongsLeft: null });
+    setNativeSleepAt(sleepAt);
     sleepTimer = setInterval(() => {
       if (Date.now() >= sleepAt) {
-        getPlaylist().pause();
-        set({ isPlaying: false, sleepAt: null, sleepSongsLeft: null });
-        if (sleepTimer) {
-          clearInterval(sleepTimer);
-          sleepTimer = null;
-        }
+        get().syncFromEngine();
       }
     }, 1000);
   },
@@ -567,10 +571,23 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       clearInterval(sleepTimer);
       sleepTimer = null;
     }
+    setNativeSleepAt(null);
     set({ sleepSongsLeft: count && count > 0 ? count : null, sleepAt: null });
   },
   syncFromEngine: () => {
     const engine = getPlaylist();
+    const sleepAt = get().sleepAt;
+    if (sleepAt != null && Date.now() >= sleepAt) {
+      if (sleepTimer) {
+        clearInterval(sleepTimer);
+        sleepTimer = null;
+      }
+      set({ sleepAt: null, sleepSongsLeft: null });
+      setNativeSleepAt(null);
+      if (engine.playing) {
+        void pausePlayback();
+      }
+    }
     const state = get();
     const track = state.tracks[engine.currentIndex] ?? currentTrack(state);
     set({

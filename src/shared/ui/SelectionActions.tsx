@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as MediaLibrary from 'expo-media-library/legacy';
 import { useState } from 'react';
-import { Alert, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { deleteTracks } from '@/core/db/libraryRepo';
@@ -12,6 +12,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { currentI18n, useI18n } from '@/shared/hooks/useI18n';
+import { AppModal } from './AppModal';
 
 import { PlaylistPicker } from './PlaylistPicker';
 import { SpeedPitchDialog } from './SpeedPitchDialog';
@@ -168,7 +169,7 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
   ];
 
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+    <AppModal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <Pressable style={styles.dismiss} onPress={onClose} accessibilityLabel={tr('Close')} />
         <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}>
@@ -186,7 +187,7 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

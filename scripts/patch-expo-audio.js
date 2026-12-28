@@ -65,6 +65,19 @@ object CadenceChannelMix {
 `
 );
 
+fs.copyFileSync(path.join(__dirname, 'native', 'CadencePlayback.kt'), path.join(audioDir, 'CadencePlayback.kt'));
+
+function patchFile(target, marker, anchor, replacement) {
+  const current = fs.readFileSync(target, 'utf8');
+  if (current.includes(marker)) {
+    return;
+  }
+  if (!current.includes(anchor)) {
+    throw new Error(`patch-expo-audio: expo-audio changed, missing anchor for ${marker}.`);
+  }
+  fs.writeFileSync(target, current.replace(anchor, replacement));
+}
+
 let playlistSource = fs.readFileSync(playlistFile, 'utf8');
 if (!playlistSource.includes('CadenceChannelMix.renderersFactory')) {
   const playlistAnchor = `  player = ExoPlayer.Builder(context)
@@ -79,6 +92,123 @@ if (!playlistSource.includes('CadenceChannelMix.renderersFactory')) {
   );
   fs.writeFileSync(playlistFile, playlistSource);
 }
+
+patchFile(
+  playlistFile,
+  'fun cadenceStatusChanged',
+  '  override fun releasePlayer() {',
+  `  fun cadenceStatusChanged() {
+    sendStatusUpdate()
+  }
+
+  override fun releasePlayer() {
+    CadencePlayback.detach(this)`
+);
+
+patchFile(
+  playlistFile,
+  'CadencePlayback.cancelGap()',
+  '  fun clear() {',
+  `  fun clear() {
+    CadencePlayback.cancelGap()`
+);
+
+patchFile(
+  playlistFile,
+  'CadencePlayback.status',
+  '      "playing" to playingStatus,',
+  '      "playing" to CadencePlayback.status(ref, playingStatus),'
+);
+
+patchFile(
+  playlistFile,
+  'CadencePlayback.volume',
+  '      "volume" to ref.volume,',
+  '      "volume" to CadencePlayback.volume(this),'
+);
+
+patchFile(
+  path.join(audioDir, 'BaseAudioPlayer.kt'),
+  'CadencePlayback.status',
+  '        sendStatusUpdate(mapOf("playing" to isPlaying))',
+  '        sendStatusUpdate(mapOf("playing" to CadencePlayback.status(ref, isPlaying)))'
+);
+
+const playableFile = path.join(audioDir, 'Playable.kt');
+patchFile(
+  playableFile,
+  'CadencePlayback.setVolume(player, 0f)',
+  '      player.volume = 0f',
+  '      CadencePlayback.setVolume(player, 0f)'
+);
+patchFile(
+  playableFile,
+  'CadencePlayback.setVolume(player, boundedVolume)',
+  '      player.volume = boundedVolume',
+  '      CadencePlayback.setVolume(player, boundedVolume)'
+);
+
+const controlsFile = path.join(audioDir, 'service', 'AudioControlsService.kt');
+patchFile(
+  controlsFile,
+  'CadencePlayback.externalPlay',
+  `        ACTION_PLAY -> {
+          if (shouldPlayInSilentMode()) {
+            playable.requestPlay()
+          }
+        }
+        ACTION_PAUSE -> currentPlayer.pause()
+        ACTION_TOGGLE ->
+          if (currentPlayer.isPlaying) {
+            currentPlayer.pause()
+          } else if (shouldPlayInSilentMode()) {
+            playable.requestPlay()
+          }`,
+  `        ACTION_PLAY -> {
+          if (shouldPlayInSilentMode()) {
+            expo.modules.audio.CadencePlayback.externalPlay(currentPlayer) { playable.requestPlay() }
+          }
+        }
+        ACTION_PAUSE -> {
+          if (!expo.modules.audio.CadencePlayback.externalPause(currentPlayer)) currentPlayer.pause()
+        }
+        ACTION_TOGGLE ->
+          if (expo.modules.audio.CadencePlayback.status(currentPlayer, currentPlayer.isPlaying)) {
+            if (!expo.modules.audio.CadencePlayback.externalPause(currentPlayer)) currentPlayer.pause()
+          } else if (shouldPlayInSilentMode()) {
+            expo.modules.audio.CadencePlayback.externalPlay(currentPlayer) { playable.requestPlay() }
+          }`
+);
+
+const requestingFile = path.join(audioDir, 'PlayRequestingPlayer.kt');
+patchFile(
+  requestingFile,
+  'CadencePlayback.externalPlay',
+  `  override fun play() = onPlay()
+
+  override fun setPlayWhenReady(playWhenReady: Boolean) {
+    if (playWhenReady) {
+      onPlay()
+    } else {
+      super.setPlayWhenReady(false)
+    }
+  }`,
+  `  override fun play() = CadencePlayback.externalPlay(wrappedPlayer, onPlay)
+
+  override fun pause() {
+    if (!CadencePlayback.externalPause(wrappedPlayer)) {
+      super.pause()
+    }
+  }
+
+  override fun setPlayWhenReady(playWhenReady: Boolean) {
+    if (playWhenReady) {
+      play()
+    } else {
+      pause()
+    }
+  }`
+);
 
 let source = fs.readFileSync(file, 'utf8');
 
@@ -182,6 +312,89 @@ if (!source.includes('if (ignoreTransientAudioFocusLoss &&')) {
 ${focusGuard}      when (focusChange) {`
   );
 }
+
+function replaceInModule(marker, anchor, replacement) {
+  if (source.includes(marker)) {
+    return;
+  }
+  if (!source.includes(anchor)) {
+    throw new Error(`patch-expo-audio: expo-audio changed, missing anchor for ${marker}.`);
+  }
+  source = source.replace(anchor, replacement);
+}
+
+replaceInModule(
+  'CadencePlayback.attach',
+  '          playlists[playlist.id] = playlist',
+  `          CadencePlayback.attach(context, playlist)
+          playlists[playlist.id] = playlist`
+);
+replaceInModule(
+  'CadencePlayback.status',
+  '          playlist.ref.isPlaying',
+  '          CadencePlayback.status(playlist.ref, playlist.ref.isPlaying)'
+);
+replaceInModule(
+  'CadencePlayback.volume',
+  '          playlist.ref.volume',
+  '          CadencePlayback.volume(playlist)'
+);
+replaceInModule(
+  'CadencePlayback.play(playlist)',
+  '          playWithAudioFocus(playlist)\n        }',
+  '          CadencePlayback.play(playlist)\n        }'
+);
+replaceInModule(
+  'CadencePlayback.pause(playlist, true)',
+  `          playlist.isPaused = false
+          playlist.ref.pause()`,
+  '          CadencePlayback.pause(playlist, true)'
+);
+replaceInModule(
+  'CadencePlayback.holdsFocus',
+  '      allPlayables.any { it.isPlaying || it.hasActivePlaybackIntent() }',
+  '      allPlayables.any { it.isPlaying || it.hasActivePlaybackIntent() || CadencePlayback.holdsFocus(it.player) }'
+);
+replaceInModule(
+  'CadencePlayback.detach(playlist)',
+  '          playlist.clearLockScreenControls()\n          playlists.remove(playlist.id)',
+  '          CadencePlayback.detach(playlist)\n          playlist.clearLockScreenControls()\n          playlists.remove(playlist.id)'
+);
+
+insertBefore(
+  'Function("fadePause")',
+  '      Function("clear") { playlist: AudioPlaylist ->',
+  `      Function("fadePause") { playlist: AudioPlaylist ->
+        runOnMain {
+          CadencePlayback.pause(playlist, false)
+          releaseAudioFocusIfUnused()
+        }
+      }
+
+`
+);
+
+insertBefore(
+  'Function("configureCadencePlayback")',
+  '    AsyncFunction("setAudioModeAsync")',
+  `    Function("configureCadencePlayback") { fadeIn: Int, fadeOut: Int, gapless: Boolean, pauseWhenNoisy: Boolean, preventAutoplay: Boolean ->
+      runOnMain {
+        CadencePlayback.configure(fadeIn, fadeOut, gapless, pauseWhenNoisy, preventAutoplay)
+      }
+    }
+
+    Function("setCadenceSleepAt") { at: Double ->
+      runOnMain {
+        CadencePlayback.scheduleSleep(at.toLong())
+      }
+    }
+
+    Function("isCadenceAutoplayBlocked") {
+      CadencePlayback.autoplayBlocked()
+    }
+
+`
+);
 
 fs.writeFileSync(file, source);
 

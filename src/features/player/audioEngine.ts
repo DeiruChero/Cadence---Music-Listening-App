@@ -15,7 +15,36 @@ import { useSettingsStore } from '@/features/settings/settingsStore';
 type AudioNative = {
   setIgnoreTransientAudioFocusLoss?: (ignore: boolean) => void;
   setChannelMix?: (enabled: boolean, mono: boolean, balance: number) => void;
+  configureCadencePlayback?: (
+    fadeInMs: number,
+    fadeOutMs: number,
+    gapless: boolean,
+    pauseWhenNoisy: boolean,
+    preventAutoplay: boolean,
+  ) => void;
+  setCadenceSleepAt?: (at: number) => void;
+  isCadenceAutoplayBlocked?: () => boolean;
 };
+
+function audioNative(): AudioNative | null {
+  try {
+    return requireNativeModule<AudioNative>('ExpoAudio');
+  } catch {
+    return null;
+  }
+}
+
+export function hasNativePlayback(): boolean {
+  return typeof audioNative()?.configureCadencePlayback === 'function';
+}
+
+export function setNativeSleepAt(at: number | null): void {
+  audioNative()?.setCadenceSleepAt?.(at ?? 0);
+}
+
+export function nativeAutoplayBlocked(): boolean {
+  return audioNative()?.isCadenceAutoplayBlocked?.() ?? false;
+}
 
 export function setChannelMix(enabled: boolean, mono: boolean, balance: number): void {
   try {
@@ -28,7 +57,17 @@ export function setChannelMix(enabled: boolean, mono: boolean, balance: number):
 type GaplessPlaylist = AudioPlaylist & {
   setGaplessPlayback?: (enabled: boolean) => void;
   getAudioSessionId?: () => number;
+  fadePause?: () => void;
 };
+
+export function fadePauseEngine(engine: AudioPlaylist): boolean {
+  const native = engine as GaplessPlaylist;
+  if (!native.fadePause) {
+    return false;
+  }
+  native.fadePause();
+  return true;
+}
 
 let outputGain = 1;
 let lastVolume = 1;
@@ -102,9 +141,20 @@ export async function configureAudioSession(): Promise<void> {
   }
 }
 
-export function applyGaplessPlayback(engine: AudioPlaylist = getPlaylist()): void {
-  const enabled = useSettingsStore.getState().gaplessPlayback;
-  (engine as GaplessPlaylist).setGaplessPlayback?.(enabled);
+export function applyPlaybackSettings(engine: AudioPlaylist = getPlaylist()): void {
+  const settings = useSettingsStore.getState();
+  const native = audioNative();
+  if (native?.configureCadencePlayback) {
+    native.configureCadencePlayback(
+      Math.round(settings.fadeInMs),
+      Math.round(settings.fadeOutMs),
+      settings.gaplessPlayback,
+      settings.pauseWhenDisconnected,
+      settings.preventUnwantedAutoplay,
+    );
+    return;
+  }
+  (engine as GaplessPlaylist).setGaplessPlayback?.(settings.gaplessPlayback);
 }
 
 export function repeatToLoop(repeatMode: RepeatMode): AudioPlaylistLoopMode {
@@ -121,7 +171,7 @@ export function loadPlaylist(tracks: Track[], startIndex: number, repeatMode: Re
     engine.add({ uri: track.uri, name: track.title });
   }
   engine.loop = repeatToLoop(repeatMode);
-  applyGaplessPlayback(engine);
+  applyPlaybackSettings(engine);
   if (tracks.length > 0) {
     engine.skipTo(Math.min(Math.max(startIndex, 0), tracks.length - 1));
   }

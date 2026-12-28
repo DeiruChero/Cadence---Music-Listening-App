@@ -24,7 +24,6 @@ export default function ScanScreen() {
           disabled={scanning}>
           {scanning ? <ActivityIndicator color={onAccent} /> : <Text style={[styles.buttonText, { color: onAccent }]}>{t('scanLibrary')}</Text>}
         </Pressable>
-        <Text style={{ color: colors.muted, lineHeight: 20 }}>{t('advancedScanLater')}</Text>
       </View>
     </SafeAreaView>
   );

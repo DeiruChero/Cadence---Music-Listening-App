@@ -5,7 +5,15 @@ import { translatePhrase } from '@/core/i18n';
 import type { HeadsetPressAction } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
-import { fadeEngineVolume, getPlaylist, onPlaylistCreated, setEngineVolume } from './audioEngine';
+import {
+  fadeEngineVolume,
+  fadePauseEngine,
+  getPlaylist,
+  hasNativePlayback,
+  nativeAutoplayBlocked,
+  onPlaylistCreated,
+  setEngineVolume,
+} from './audioEngine';
 
 type Environment = {
   volume: number;
@@ -69,7 +77,14 @@ export async function beginPlayback(): Promise<boolean> {
     return false;
   }
   const env = readEnvironment();
-  // Fade steps rely on JS timers, which stop while the app is in the background.
+  blockAutoplayUntil = 0;
+  if (hasNativePlayback()) {
+    setEngineVolume(targetVolume(env));
+    getPlaylist().play();
+    pausedForMute = false;
+    return true;
+  }
+  // Fallback fade steps rely on JS timers, which stop while the app is in the background.
   const fadeInMs = AppState.currentState === 'active' ? useSettingsStore.getState().fadeInMs : 0;
   const volume = targetVolume(env);
   if (fadeInMs > 0) {
@@ -90,6 +105,9 @@ export async function pausePlayback(): Promise<void> {
   lastPlayingAt = 0;
   resumeRetryUntil = 0;
   const engine = getPlaylist();
+  if (fadePauseEngine(engine)) {
+    return;
+  }
   const fadeOutMs = AppState.currentState === 'active' ? useSettingsStore.getState().fadeOutMs : 0;
   if (fadeOutMs > 0 && engine.playing) {
     fading = true;
@@ -130,6 +148,22 @@ function runPressAction(action: HeadsetPressAction, handlers: { next: () => void
   }
 }
 
+// ExoPlayer may already have paused by the time the disconnect event reaches JS.
+function pauseForDisconnect(handlers: { isPlaying: () => boolean }) {
+  const wasPlaying = handlers.isPlaying() || Date.now() - lastPlayingAt < 2000;
+  if (!useSettingsStore.getState().pauseWhenDisconnected || !wasPlaying) {
+    return;
+  }
+  pausedByDisconnect = true;
+  lastPlayingAt = 0;
+  resumeRetryUntil = 0;
+  getPlaylist().pause();
+}
+
+function autoplayBlocked(): boolean {
+  return blockAutoplayUntil > Date.now() || nativeAutoplayBlocked();
+}
+
 function handleHeadsetAction(
   headsetAction: string,
   handlers: {
@@ -143,10 +177,7 @@ function handleHeadsetAction(
 ) {
   const settings = useSettingsStore.getState();
   if (headsetAction === 'noisy' || headsetAction === 'btOff' || headsetAction === 'wiredOff') {
-    if (settings.pauseWhenDisconnected && handlers.isPlaying()) {
-      pausedByDisconnect = true;
-      handlers.pause();
-    }
+    pauseForDisconnect(handlers);
     return;
   }
   if (headsetAction === 'btOn' || headsetAction === 'wiredOn') {
@@ -160,7 +191,7 @@ function handleHeadsetAction(
     return;
   }
   if (headsetAction === 'playPause') {
-    if (settings.preventUnwantedAutoplay && blockAutoplayUntil > Date.now() && !handlers.isPlaying()) {
+    if (settings.preventUnwantedAutoplay && autoplayBlocked() && !handlers.isPlaying()) {
       return;
     }
     if (handlers.isPlaying()) {
@@ -285,9 +316,8 @@ export function startPlaybackMonitor(handlers: {
         const wiredConnected = outputs.wired && !lastWired;
         const disconnected =
           (lastBluetooth && !outputs.bluetooth) || (lastWired && !outputs.wired);
-        if (disconnected && settings.pauseWhenDisconnected && handlers.isPlaying()) {
-          pausedByDisconnect = true;
-          handlers.pause();
+        if (disconnected) {
+          pauseForDisconnect(handlers);
         }
         if (bluetoothConnected || wiredConnected) {
           const resumeEnabled = bluetoothConnected

@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function HelpLayout() {
   const { colors } = useAppTheme();
-  const { t, tr } = useI18n();
+  const { t, tr, isRTL } = useI18n();
 
   return (
     <Stack
@@ -14,8 +14,8 @@ export default function HelpLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.text,
         headerTitleStyle: { color: colors.text },
-        contentStyle: { backgroundColor: colors.bg },
-        animation: 'slide_from_right',
+        contentStyle: { backgroundColor: colors.bg, direction: isRTL ? 'rtl' : 'ltr' },
+        animation: isRTL ? 'slide_from_left' : 'slide_from_right',
       }}>
       <Stack.Screen name="index" options={{ title: t('helpAndInfo') }} />
       <Stack.Screen name="whats-new" options={{ title: tr("What's new") }} />
