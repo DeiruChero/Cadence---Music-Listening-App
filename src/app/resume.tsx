@@ -12,7 +12,7 @@ export default function ResumeShortcutScreen() {
       return;
     }
     resumePlayback();
-    router.replace('/');
+    router.dismissTo('/');
   }, [playerReady]);
   return null;
 }

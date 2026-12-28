@@ -14,7 +14,7 @@ export default function ShuffleShortcutScreen() {
       return;
     }
     void shuffleAllSongs().finally(() => {
-      router.replace('/');
+      router.dismissTo('/');
     });
   }, [libraryReady, playerReady]);
   return null;

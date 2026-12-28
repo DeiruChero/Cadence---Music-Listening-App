@@ -17,6 +17,10 @@ import { startWidgetSync } from '@/features/widgets/widgetSync';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { useI18n } from '@/shared/hooks/useI18n';
 
+export const unstable_settings = {
+  anchor: 'index',
+};
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {

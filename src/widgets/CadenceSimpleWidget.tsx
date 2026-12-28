@@ -3,6 +3,7 @@ import {
   background,
   cornerRadius,
   fillMaxSize,
+  openURL,
   paddingAll,
   size,
 } from '@expo/ui/jetpack-compose/modifiers';
@@ -99,7 +100,7 @@ const CadenceSimpleWidget = (props: CadenceWidgetProps, environment: CadenceWidg
                 </Button>
               ) : null}
               {showPlaylist ? (
-                <Button {...{ target: 'playlist' }}>
+                <Button {...{ target: 'playlist' }} modifiers={[openURL('cadence://widget-playlist')]}>
                   <Text color={props.text}>☰</Text>
                 </Button>
               ) : null}

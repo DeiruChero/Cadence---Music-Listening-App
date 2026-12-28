@@ -1,5 +1,4 @@
 import { Appearance } from 'react-native';
-import { router } from 'expo-router';
 import { File } from 'expo-file-system';
 import { addUserInteractionListener, widgetsDirectory } from 'expo-widgets';
 
@@ -9,7 +8,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
-import { handleCadenceAction } from '@/features/shortcuts/cadenceActions';
+import { handleCadenceAction, openWidgetRoute } from '@/features/shortcuts/cadenceActions';
 import CadenceActionsWidget from '@/widgets/CadenceActionsWidget';
 import CadenceAdvancedWidget from '@/widgets/CadenceAdvancedWidget';
 import CadenceQueueWidget from '@/widgets/CadenceQueueWidget';
@@ -131,7 +130,7 @@ function handleWidgetAction(target: string) {
       void useLibraryStore.getState().toggleTrackFavorite(track.id).then(() => refreshWidgets());
     }
   } else if (target === 'playlist') {
-    router.push('/widget-playlist');
+    openWidgetRoute('widget-playlist');
   }
 }
 

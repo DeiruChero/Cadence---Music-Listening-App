@@ -3,6 +3,7 @@ import {
   background,
   cornerRadius,
   fillMaxSize,
+  openURL,
   paddingAll,
   size,
 } from '@expo/ui/jetpack-compose/modifiers';
@@ -47,7 +48,11 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
             <Button
               key={item.target}
               {...{ target: item.target }}
-              modifiers={[size(circle, circle), cornerRadius(circle / 2)]}>
+              modifiers={
+                item.target === 'search'
+                  ? [size(circle, circle), cornerRadius(circle / 2), openURL('cadence://search')]
+                  : [size(circle, circle), cornerRadius(circle / 2)]
+              }>
               <Text color={props.text}>{item.label}</Text>
             </Button>
           ))}

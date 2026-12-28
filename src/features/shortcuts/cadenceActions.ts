@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Linking } from 'react-native';
 
 import { sortSongs } from '@/core/songSort';
 import { useLibraryStore } from '@/features/library/libraryStore';
@@ -33,8 +33,13 @@ export function resumePlayback(): void {
   }
 }
 
+// Widget taps can arrive after the activity is gone and the router is unmounted.
+export function openWidgetRoute(route: 'search' | 'widget-playlist'): void {
+  void Linking.openURL(`cadence://${route}`).catch(() => undefined);
+}
+
 export function openSearch(): void {
-  router.push('/search');
+  openWidgetRoute('search');
 }
 
 export function handleCadenceAction(target: string): boolean {
