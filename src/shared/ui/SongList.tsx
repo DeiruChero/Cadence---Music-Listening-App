@@ -8,6 +8,7 @@ import { SORT_FIELDS, SORT_MODES, sortSongs, type SongEntry, type SongSort } fro
 import type { Track } from '@/core/types';
 import { DEFAULT_LIST_SORT, useSortStore } from '@/features/library/sortStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 import { EmptyState } from './EmptyState';
 import { SelectionActions } from './SelectionActions';
@@ -36,6 +37,7 @@ export function SongList({
   toolbar,
   onRemove,
 }: Props) {
+  const { tr } = useI18n();
   const { colors, onAccent } = useAppTheme();
   const insets = useSafeAreaInsets();
   const hydrate = useSortStore((state) => state.hydrate);
@@ -140,17 +142,17 @@ export function SongList({
     <View style={styles.wrap}>
       {selecting ? (
         <View style={styles.selectionBar}>
-          <Pressable onPress={clearSelection} hitSlop={8} accessibilityLabel="Cancel selection">
+          <Pressable onPress={clearSelection} hitSlop={8} accessibilityLabel={tr('Cancel selection')}>
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
-          <Text style={[styles.selectionCount, { color: colors.text }]}>{selectedIds.size} selected</Text>
+          <Text style={[styles.selectionCount, { color: colors.text }]}>{tr('{count} selected', { count: selectedIds.size })}</Text>
           <Pressable
             onPress={() => setSelectedIds(allSelected ? new Set() : new Set(visible.map(({ track }) => track.id)))}
             hitSlop={8}
-            accessibilityLabel="Select all">
+            accessibilityLabel={tr('Select all')}>
             <Ionicons name={allSelected ? 'checkbox' : 'checkbox-outline'} size={24} color={colors.accent} />
           </Pressable>
-          <Pressable onPress={() => setActionsOpen(true)} hitSlop={8} accessibilityLabel="Selected song options">
+          <Pressable onPress={() => setActionsOpen(true)} hitSlop={8} accessibilityLabel={tr('Selected song options')}>
             <Ionicons name="ellipsis-vertical" size={24} color={colors.text} />
           </Pressable>
         </View>
@@ -159,7 +161,7 @@ export function SongList({
           {toolbar}
           <Pressable onPress={() => setMenuOpen(true)} style={[styles.sortButton, { backgroundColor: colors.card }]}>
             <Ionicons name="swap-vertical" size={16} color={colors.accent} />
-            <Text style={{ color: colors.text, fontWeight: '700' }}>Sort songs</Text>
+            <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Sort songs')}</Text>
           </Pressable>
         </View>
       )}
@@ -168,8 +170,8 @@ export function SongList({
         <View style={styles.wrap}>
           <EmptyState
             icon={needle ? 'search-outline' : 'musical-notes-outline'}
-            title={needle ? 'No matches' : 'No songs'}
-            subtitle={needle ? 'Try a different song, artist, or album name.' : 'This collection has no local songs.'}
+            title={needle ? tr('No matches') : tr('No songs')}
+            subtitle={needle ? tr('Try a different song, artist, or album name.') : tr('This collection has no local songs.')}
           />
         </View>
       ) : (
@@ -193,12 +195,12 @@ export function SongList({
           autoFocus={autoFocusSearch}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search songs, artists, albums"
+          placeholder={tr('Search songs, artists, albums')}
           placeholderTextColor={colors.muted}
           style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
         />
         {query ? (
-          <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search">
+          <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel={tr('Clear search')}>
             <Ionicons name="close-circle" size={22} color={colors.muted} />
           </Pressable>
         ) : null}
@@ -208,16 +210,16 @@ export function SongList({
         <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
           <Pressable style={styles.dismiss} onPress={() => setMenuOpen(false)} />
           <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}>
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>Sort songs</Text>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>{tr('Sort songs')}</Text>
             <ScrollView>
               <Pressable onPress={() => update(listKey, { reversed: !reversed })} style={styles.option}>
-                <Text style={{ color: reversed ? colors.accent : colors.text, fontSize: 16 }}>Reverse order</Text>
+                <Text style={{ color: reversed ? colors.accent : colors.text, fontSize: 16 }}>{tr('Reverse order')}</Text>
                 <Ionicons name={reversed ? 'checkbox' : 'square-outline'} size={20} color={colors.accent} />
               </Pressable>
               {SORT_MODES.map((option) => (
                 <Pressable key={option.id} onPress={() => chooseSort(option.id)} style={styles.option}>
                   <Text style={{ color: sort === option.id ? colors.accent : colors.text, fontSize: 16 }}>
-                    {option.label}
+                    {tr(option.label)}
                   </Text>
                   {sort === option.id ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
                 </Pressable>
@@ -225,7 +227,7 @@ export function SongList({
               {SORT_FIELDS.map((field) => (
                 <View key={field.id} style={styles.option}>
                   <Text style={[styles.fieldLabel, { color: sort.startsWith(field.id) ? colors.accent : colors.text }]}>
-                    {field.label}
+                    {tr(field.label)}
                   </Text>
                   {(['Asc', 'Desc'] as const).map((direction) => {
                     const id = `${field.id}${direction}` as const;
@@ -234,14 +236,14 @@ export function SongList({
                       <Pressable
                         key={direction}
                         onPress={() => chooseSort(id)}
-                        accessibilityLabel={`${field.label} ${direction === 'Asc' ? 'ascending' : 'descending'}`}
+                        accessibilityLabel={tr(direction === 'Asc' ? '{field} ascending' : '{field} descending', { field: tr(field.label) })}
                         style={[styles.direction, { backgroundColor: active ? colors.accent : colors.card }]}>
                         <Ionicons
                           name={direction === 'Asc' ? 'arrow-up' : 'arrow-down'}
                           size={14}
                           color={active ? onAccent : colors.text}
                         />
-                        <Text style={{ color: active ? onAccent : colors.text, fontSize: 12 }}>{direction}</Text>
+                        <Text style={{ color: active ? onAccent : colors.text, fontSize: 12 }}>{tr(direction)}</Text>
                       </Pressable>
                     );
                   })}

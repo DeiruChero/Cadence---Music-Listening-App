@@ -324,7 +324,7 @@ object LockScreenBridge {
     val manager = context.getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= 26) {
       manager.createNotificationChannel(
-        NotificationChannel(LAUNCH_CHANNEL_ID, "Cadence Lock-Screen", NotificationManager.IMPORTANCE_HIGH).apply {
+        NotificationChannel(LAUNCH_CHANNEL_ID, label(context, "title", "Cadence Lock-Screen"), NotificationManager.IMPORTANCE_HIGH).apply {
           setSound(null, null)
           enableVibration(false)
           lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -338,8 +338,8 @@ object LockScreenBridge {
       Notification.Builder(context)
     }
     val notification = builder
-      .setContentTitle("Cadence Lock-Screen")
-      .setContentText("Music controls above the lock screen")
+      .setContentTitle(label(context, "title", "Cadence Lock-Screen"))
+      .setContentText(label(context, "launchText", "Music controls above the lock screen"))
       .setSmallIcon(context.applicationInfo.icon)
       .setContentIntent(pending)
       .setFullScreenIntent(pending, true)
@@ -387,6 +387,9 @@ object LockScreenBridge {
     }
   }
 
+  fun label(context: Context, key: String, fallback: String): String =
+    readState(context).optString(key, fallback).ifBlank { fallback }
+
   private fun readState(context: Context): JSONObject {
     val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("state", null)
     return if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
@@ -421,7 +424,7 @@ class LockScreenService : Service() {
     val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= 26) {
       manager.createNotificationChannel(
-        NotificationChannel(CHANNEL_ID, "Cadence Lock-Screen", NotificationManager.IMPORTANCE_LOW)
+        NotificationChannel(CHANNEL_ID, LockScreenBridge.label(this, "title", "Cadence Lock-Screen"), NotificationManager.IMPORTANCE_LOW)
       )
     }
     val launch = packageManager.getLaunchIntentForPackage(packageName)
@@ -438,8 +441,8 @@ class LockScreenService : Service() {
       Notification.Builder(this)
     }
     return builder
-      .setContentTitle("Cadence Lock-Screen")
-      .setContentText("Music controls can appear above the lock screen.")
+      .setContentTitle(LockScreenBridge.label(this, "title", "Cadence Lock-Screen"))
+      .setContentText(LockScreenBridge.label(this, "serviceText", "Music controls can appear above the lock screen."))
       .setSmallIcon(android.R.drawable.ic_media_play)
       .setContentIntent(pending)
       .setDeleteIntent(LockScreenBridge.noticeDismissIntent(this))

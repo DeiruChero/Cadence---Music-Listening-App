@@ -8,6 +8,7 @@ import { MiniPlayer } from '@/features/player/MiniPlayer';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { KeyboardArea } from '@/shared/ui/KeyboardArea';
 import { SongList } from '@/shared/ui/SongList';
 
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function TrackListScreen({ title, tracks: loaded, sourceType, sourceId = null, headerRight, toolbarExtra, onRemove }: Props) {
+  const { tr, queueName } = useI18n();
   const { colors, onAccent } = useAppTheme();
   const playCollection = usePlayerStore((state) => state.playCollection);
 
@@ -45,7 +47,7 @@ export function TrackListScreen({ title, tracks: loaded, sourceType, sourceId = 
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['bottom']}>
       <Stack.Screen
         options={{
-          title,
+          title: queueName(title, sourceType),
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
           headerRight: () => headerRight ?? null,
@@ -61,12 +63,12 @@ export function TrackListScreen({ title, tracks: loaded, sourceType, sourceId = 
           toolbar={
             <>
               <Pressable onPress={() => play(tracks)} style={[styles.button, { backgroundColor: colors.accent }]}>
-                <Text style={{ color: onAccent, fontWeight: '800' }}>Play all</Text>
+                <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Play all')}</Text>
               </Pressable>
               <Pressable
                 onPress={() => play([...tracks].sort(() => Math.random() - 0.5))}
                 style={[styles.button, { backgroundColor: colors.card }]}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>Shuffle</Text>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Shuffle')}</Text>
               </Pressable>
               {toolbarExtra}
             </>

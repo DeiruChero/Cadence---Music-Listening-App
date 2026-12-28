@@ -1,4 +1,17 @@
-import type { LanguageId } from '@/core/types';
+import hi from '@/core/locales/hi.json';
+import ja from '@/core/locales/ja.json';
+import ur from '@/core/locales/ur.json';
+import ko from '@/core/locales/ko.json';
+import id from '@/core/locales/id.json';
+import es from '@/core/locales/es.json';
+import ar from '@/core/locales/ar.json';
+import zh from '@/core/locales/zh.json';
+import pt from '@/core/locales/pt.json';
+import fr from '@/core/locales/fr.json';
+import de from '@/core/locales/de.json';
+import bn from '@/core/locales/bn.json';
+import ta from '@/core/locales/ta.json';
+import type { LanguageId, QueueSourceType } from '@/core/types';
 
 export const LANGUAGES: { id: LanguageId; label: string }[] = [
   { id: 'en', label: 'English' },
@@ -111,12 +124,10 @@ const en = {
   sleepAfterTime: 'Stop after time',
   sleepAfterSongs: 'Stop after songs',
   off: 'Off',
-  songsIndexed: 'songs indexed on this device',
   helpBody:
     'Cadence is an offline music player for songs already stored on this device. It does not stream or download music.',
   noGenres: 'No genres',
   noGenresHint: 'Genre tags from your local files will show up here.',
-  localSongs: 'local songs',
   moveUp: 'Up',
   moveDown: 'Down',
   audio: 'Audio',
@@ -141,87 +152,75 @@ const en = {
 
 export type TranslationKey = keyof typeof en;
 
-const dictionaries: Record<LanguageId, Partial<Record<TranslationKey, string>>> = {
-  en,
-  hi: {
-    language: 'भाषा',
-    interface: 'इंटरफ़ेस',
-    theme: 'थीम',
-    accentColor: 'एक्सेंट रंग',
-    tabPosition: 'टैब स्थिति',
-    arrangeTabs: 'टैब व्यवस्थित करें',
-    individualTabSettings: 'अलग टैब सेटिंग्स',
-    optionsAndMenus: 'विकल्प और मेनू',
-    lightTheme: 'लाइट थीम',
-    darkTheme: 'डार्क थीम',
-    blackAmoled: 'ब्लैक (AMOLED)',
-    dayNight: 'दिन/रात समय',
-    followSystem: 'सिस्टम थीम अपनाएँ',
-    top: 'ऊपर',
-    bottom: 'नीचे',
-    search: 'खोज',
-    equalizer: 'इक्वलाइज़र',
-    sleepTimer: 'स्लीप टाइमर',
-    scan: 'स्कैन',
-    settings: 'सेटिंग्स',
-    helpAndInfo: 'सहायता और जानकारी',
-    closeApp: 'ऐप बंद करें',
-    nowPlaying: 'अभी चल रहा है',
-    queues: 'कतारें',
-    folders: 'फ़ोल्डर',
-    albums: 'एल्बम',
-    artists: 'कलाकार',
-    genres: 'शैलियाँ',
-    songs: 'गाने',
-    playlists: 'प्लेलिस्ट',
-  },
-  ja: {
-    language: '言語',
-    interface: 'インターフェース',
-    theme: 'テーマ',
-    accentColor: 'アクセントカラー',
-    tabPosition: 'タブ位置',
-    arrangeTabs: 'タブの並び',
-    individualTabSettings: '各タブの設定',
-    optionsAndMenus: 'オプションとメニュー',
-    settings: '設定',
-    closeApp: 'アプリを終了',
-    search: '検索',
-  },
-  ur: {
-    language: 'زبان',
-    interface: 'انٹرفیس',
-    theme: 'تھیم',
-    settings: 'ترتیبات',
-    closeApp: 'ایپ بند کریں',
-    search: 'تلاش',
-  },
-  ko: {
-    language: '언어',
-    interface: '인터페이스',
-    theme: '테마',
-    settings: '설정',
-    closeApp: '앱 종료',
-    search: '검색',
-  },
-  id: {
-    language: 'Bahasa',
-    interface: 'Antarmuka',
-    theme: 'Tema',
-    settings: 'Pengaturan',
-    closeApp: 'Tutup aplikasi',
-    search: 'Cari',
-  },
-  es: { language: 'Idioma', interface: 'Interfaz', theme: 'Tema', settings: 'Ajustes', closeApp: 'Cerrar app' },
-  ar: { language: 'اللغة', interface: 'الواجهة', theme: 'المظهر', settings: 'الإعدادات', closeApp: 'إغلاق التطبيق' },
-  zh: { language: '语言', interface: '界面', theme: '主题', settings: '设置', closeApp: '关闭应用' },
-  pt: { language: 'Idioma', interface: 'Interface', theme: 'Tema', settings: 'Configurações', closeApp: 'Fechar app' },
-  fr: { language: 'Langue', interface: 'Interface', theme: 'Thème', settings: 'Réglages', closeApp: "Fermer l'app" },
-  de: { language: 'Sprache', interface: 'Oberfläche', theme: 'Design', settings: 'Einstellungen', closeApp: 'App schließen' },
-  bn: { language: 'ভাষা', interface: 'ইন্টারফেস', theme: 'থিম', settings: 'সেটিংস', closeApp: 'অ্যাপ বন্ধ করুন' },
-  ta: { language: 'மொழி', interface: 'இடைமுகம்', theme: 'தீம்', settings: 'அமைப்புகள்', closeApp: 'செயலியை மூடு' },
+type Dictionary = Record<string, string>;
+
+const dictionaries: Record<LanguageId, Dictionary> = {
+  en: {},
+  hi,
+  ja,
+  ur,
+  ko,
+  id,
+  es,
+  ar,
+  zh,
+  pt,
+  fr,
+  de,
+  bn,
+  ta,
 };
 
+export type TranslationVars = Record<string, string | number>;
+
+// Phrases are looked up by their English text, so a missing entry falls back to English.
+export function translatePhrase(language: LanguageId, phrase: string, vars?: TranslationVars): string {
+  const dictionary = dictionaries[language];
+  const text = dictionary && Object.prototype.hasOwnProperty.call(dictionary, phrase) ? dictionary[phrase] : phrase;
+  if (!vars) {
+    return text;
+  }
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+}
+
 export function translate(language: LanguageId, key: TranslationKey): string {
-  return dictionaries[language]?.[key] ?? en[key];
+  return translatePhrase(language, en[key]);
+}
+
+export function translateCount(language: LanguageId, count: number, singular: string): string {
+  return translatePhrase(language, count === 1 ? `{count} ${singular}` : `{count} ${singular}s`, { count });
+}
+
+// Placeholder metadata written by the scanner. Real tags are left untouched.
+const METADATA_PLACEHOLDERS = new Set(['Unknown artist', 'Unknown album', 'Unknown genre', 'Unknown composer', 'Storage']);
+
+export function translateMetadata(language: LanguageId, value: string): string {
+  return METADATA_PLACEHOLDERS.has(value) ? translatePhrase(language, value) : value;
+}
+
+const BUILT_IN_QUEUES = new Set([
+  'All songs',
+  'Favourites',
+  'Recently added',
+  'Recently played',
+  'Most played',
+  'Not played',
+  'Selected songs',
+  'Search',
+  'Now playing',
+]);
+
+export function translateQueueName(language: LanguageId, value: string, sourceType: QueueSourceType): string {
+  if (sourceType === 'playlist') {
+    return value;
+  }
+  if (sourceType === 'folder' && value.endsWith(' · all songs')) {
+    return `${translateMetadata(language, value.slice(0, -' · all songs'.length))} · ${translatePhrase(language, 'all songs')}`;
+  }
+  const builtIn = sourceType !== 'album' && sourceType !== 'artist' && sourceType !== 'genre' && sourceType !== 'folder';
+  return builtIn && BUILT_IN_QUEUES.has(value) ? translatePhrase(language, value) : translateMetadata(language, value);
+}
+
+export function localeTag(language: LanguageId): string {
+  return language === 'en' ? 'en-US' : language === 'zh' ? 'zh-CN' : language;
 }

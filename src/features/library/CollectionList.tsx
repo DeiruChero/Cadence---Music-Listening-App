@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo, useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { formatCount } from '@/core/format';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
 import { Artwork } from '@/shared/ui/Artwork';
 import { PressableScale } from '@/shared/ui/PressableScale';
@@ -70,10 +69,6 @@ export function CollectionList({ data, onPress }: Props) {
       getItemLayout={(_, index) => ({ length: COLLECTION_ROW_HEIGHT, offset: COLLECTION_ROW_HEIGHT * index, index })}
     />
   );
-}
-
-export function albumSubtitle(artist: string, trackCount: number) {
-  return `${artist} · ${formatCount(trackCount, 'song')}`;
 }
 
 const styles = StyleSheet.create({

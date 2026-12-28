@@ -29,6 +29,13 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
   const divider = props.divider || '#FFFFFF1A';
   const surface = props.background || '#101418E6';
   const iconDir = props.iconDir || '';
+  let labels: Record<string, string> = {};
+  try {
+    labels = JSON.parse(props.labelsJson || '{}');
+  } catch {
+    labels = {};
+  }
+  const tr = (phrase: string) => labels[phrase] || phrase;
   const glyphs: Record<string, string> = {
     play: '▶',
     pause: '❚❚',
@@ -67,7 +74,7 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
 
   const playButton = (px: number) => (
     <Box key="playPause" contentAlignment="center" modifiers={[size(px, px), tap('playPause')]}>
-      {icon(props.playing ? 'pause' : 'play', Math.round(px * 0.9), accent, props.playing ? 'Pause' : 'Play')}
+      {icon(props.playing ? 'pause' : 'play', Math.round(px * 0.9), accent, props.playing ? tr('Pause') : tr('Play'))}
     </Box>
   );
 
@@ -121,11 +128,11 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
             <Spacer modifiers={[size(Math.max(0, metaW), 1)]} />
           )}
           {gap(6)}
-          {control('previous', 'previous', btn, 'Previous')}
+          {control('previous', 'previous', btn, tr('Previous'))}
           {gap(4)}
           {playButton(btn)}
           {gap(4)}
-          {control('next', 'next', btn, 'Next')}
+          {control('next', 'next', btn, tr('Next'))}
         </Row>
       </Box>
     );
@@ -164,16 +171,16 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
           target === 'favorite' ? (props.favorite ? 'favorite' : 'favoriteOutline') : target;
         const label =
           target === 'favorite'
-            ? 'Favourite'
+            ? tr('Favourite')
             : target === 'playlist'
-              ? 'Add to playlist'
+              ? tr('Add to playlist')
               : target === 'previous'
-                ? 'Previous'
+                ? tr('Previous')
                 : target === 'next'
-                  ? 'Next'
+                  ? tr('Next')
                   : target === 'rewind'
-                    ? 'Back 10 seconds'
-                    : 'Forward 10 seconds';
+                    ? tr('Back 10 seconds')
+                    : tr('Forward 10 seconds');
         return (
           <Box key={target} contentAlignment="center" modifiers={[size(cellW, playPx), tap(target)]}>
             {icon(name, Math.round(Math.min(btn, playPx) * 0.82), target === 'favorite' && props.favorite ? accent : text, label)}
@@ -233,7 +240,7 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
   const numW = 34;
   const durW = 42;
   const rowMetaW = Math.max(40, qInner - numW - durW - 8);
-  const heading = queueCount > 0 ? `${props.queueName || 'Current Queue'} (${queueIndex + 1}/${queueCount})` : 'Current Queue';
+  const heading = queueCount > 0 ? `${props.queueName || tr('Current Queue')} (${queueIndex + 1}/${queueCount})` : props.queueName || tr('Current Queue');
 
   return (
     <Column modifiers={[fillMaxSize()]}>
@@ -247,13 +254,13 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
         </Box>
         {items.length === 0 ? (
           <Box contentAlignment="center" modifiers={[fillMaxSize()]}>
-            {line('Queue is empty', muted, 13, qInner, false, 'center')}
+            {line(tr('Queue is empty'), muted, 13, qInner, false, 'center')}
           </Box>
         ) : (
           <LazyColumn modifiers={[fillMaxSize()]}>
             {queueOffset > 0 ? (
               <Box key="earlier" contentAlignment="center" modifiers={[fillMaxWidth(), height(40), tap('queuePage:-1')]}>
-                {line('Show earlier songs', accent, 13, qInner, true, 'center')}
+                {line(tr('Show earlier songs'), accent, 13, qInner, true, 'center')}
               </Box>
             ) : null}
             {items.map((item, offset) => {
@@ -270,7 +277,7 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
                     }>
                     {current ? (
                       <Box contentAlignment="center" modifiers={[size(numW, 44)]}>
-                        {icon(props.playing ? 'music' : 'play', 18, accent, 'Now playing')}
+                        {icon(props.playing ? 'music' : 'play', 18, accent, tr('Now playing'))}
                       </Box>
                     ) : (
                       line(String(index + 1), muted, 12, numW, false, 'center')
@@ -293,7 +300,7 @@ export const CadencePlayerLayout = (props: CadenceWidgetProps, environment: Cade
             })}
             {queueOffset + items.length < queueCount ? (
               <Box key="later" contentAlignment="center" modifiers={[fillMaxWidth(), height(40), tap('queuePage:1')]}>
-                {line('Show more songs', accent, 13, qInner, true, 'center')}
+                {line(tr('Show more songs'), accent, 13, qInner, true, 'center')}
               </Box>
             ) : null}
           </LazyColumn>

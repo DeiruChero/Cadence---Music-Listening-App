@@ -11,7 +11,7 @@ const SONG_OPTIONS = [1, 3, 5, 10];
 
 export default function SleepTimerScreen() {
   const { colors, onAccent } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr, locale } = useI18n();
   const sleepAt = usePlayerStore((state) => state.sleepAt);
   const sleepSongsLeft = usePlayerStore((state) => state.sleepSongsLeft);
   const setSleepTimer = usePlayerStore((state) => state.setSleepTimer);
@@ -43,7 +43,7 @@ export default function SleepTimerScreen() {
               key={minutes}
               onPress={() => setSleepTimer(minutes)}
               style={[styles.chip, { backgroundColor: colors.card }]}>
-              <Text style={{ color: colors.text }}>{minutes}m</Text>
+              <Text style={{ color: colors.text }}>{tr('{count}m', { count: minutes })}</Text>
             </Pressable>
           ))}
         </View>
@@ -52,12 +52,12 @@ export default function SleepTimerScreen() {
             value={customMinutes}
             onChangeText={setCustomMinutes}
             keyboardType="number-pad"
-            placeholder="Minutes"
+            placeholder={tr('Minutes')}
             placeholderTextColor={colors.muted}
             style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
           />
           <Pressable onPress={applyMinutes} style={[styles.chip, { backgroundColor: colors.accent }]}>
-            <Text style={{ color: onAccent, fontWeight: '800' }}>Set</Text>
+            <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Set')}</Text>
           </Pressable>
         </View>
         <Text style={[styles.label, { color: colors.muted }]}>{t('sleepAfterSongs')}</Text>
@@ -76,12 +76,12 @@ export default function SleepTimerScreen() {
             value={customSongs}
             onChangeText={setCustomSongs}
             keyboardType="number-pad"
-            placeholder="Number of songs"
+            placeholder={tr('Number of songs')}
             placeholderTextColor={colors.muted}
             style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
           />
           <Pressable onPress={applySongs} style={[styles.chip, { backgroundColor: colors.accent }]}>
-            <Text style={{ color: onAccent, fontWeight: '800' }}>Set</Text>
+            <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Set')}</Text>
           </Pressable>
         </View>
         <Pressable
@@ -94,12 +94,12 @@ export default function SleepTimerScreen() {
         </Pressable>
         {sleepAt ? (
           <Text style={{ color: colors.accent }}>
-            Stops at {new Date(sleepAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {tr('Stops at {time}', { time: new Date(sleepAt).toLocaleTimeString(locale === 'en-US' ? [] : locale, { hour: '2-digit', minute: '2-digit' }) })}
           </Text>
         ) : null}
         {sleepSongsLeft != null ? (
           <Text style={{ color: colors.accent }}>
-            {sleepSongsLeft} {t('songs')} left
+            {tr(sleepSongsLeft === 1 ? '{count} song left' : '{count} songs left', { count: sleepSongsLeft })}
           </Text>
         ) : null}
       </ScrollView>

@@ -69,7 +69,7 @@ function ControlToggles({
 
 export default function WidgetSettingsScreen() {
   const { colors } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr, meta } = useI18n();
   const widgetTheme = useSettingsStore((state) => state.widgetTheme);
   const widgetTransparency = useSettingsStore((state) => state.widgetTransparency);
   const widgetSimple = useSettingsStore((state) => state.widgetSimple);
@@ -111,7 +111,7 @@ export default function WidgetSettingsScreen() {
   const queueItems = tracks.slice(queueStart, queueStart + 5).map((item, offset) => ({
     number: queueStart + offset + 1,
     title: item.title,
-    artist: item.artist,
+    artist: meta(item.artist),
     duration: formatDuration(item.durationMs),
     current: queueStart + offset === currentIndex,
   }));
@@ -146,7 +146,7 @@ export default function WidgetSettingsScreen() {
                     backgroundColor: active ? colors.accent : colors.card,
                   },
                 ]}>
-                <Text style={{ color: active ? colors.bg : colors.text, fontWeight: '800', fontSize: 12 }}>{t(item.label)}</Text>
+                <Text style={{ color: active ? colors.bg : colors.text, fontWeight: '800', fontSize: 12, textAlign: 'center' }}>{t(item.label)}</Text>
               </Pressable>
             );
           })}
@@ -154,7 +154,7 @@ export default function WidgetSettingsScreen() {
         <Text style={[styles.heading, { color: colors.accent }]}>{t('widgetPreview')}</Text>
         <WidgetPreview
           title={track?.title ?? 'Cadence'}
-          artist={track?.artist ?? 'Nothing playing'}
+          artist={track ? meta(track.artist) : tr('Nothing playing')}
           playing={playing}
           favorite={track ? favoriteIds.has(track.id) : false}
           artworkUri={artworkUri}
@@ -164,7 +164,7 @@ export default function WidgetSettingsScreen() {
           accent={colors.accent}
           controls={controls}
           queueItems={queueItems}
-          queueHeading={tracks.length ? `Current Queue (${currentIndex + 1}/${tracks.length})` : 'Current Queue'}
+          queueHeading={tracks.length ? `${tr('Current Queue')} (${currentIndex + 1}/${tracks.length})` : tr('Current Queue')}
           showQueue={selected.showQueue}
         />
         <ControlToggles kind={selected.kind} controls={controls} showSeek={selected.showSeek} />

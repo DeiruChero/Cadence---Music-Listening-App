@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function HelpLayout() {
   const { colors } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
 
   return (
     <Stack
@@ -18,11 +18,11 @@ export default function HelpLayout() {
         animation: 'slide_from_right',
       }}>
       <Stack.Screen name="index" options={{ title: t('helpAndInfo') }} />
-      <Stack.Screen name="whats-new" options={{ title: "What's new" }} />
-      <Stack.Screen name="faq" options={{ title: 'Frequently asked questions' }} />
-      <Stack.Screen name="community" options={{ title: 'Our Community' }} />
-      <Stack.Screen name="license" options={{ title: 'Open source license' }} />
-      <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
+      <Stack.Screen name="whats-new" options={{ title: tr("What's new") }} />
+      <Stack.Screen name="faq" options={{ title: tr('Frequently asked questions') }} />
+      <Stack.Screen name="community" options={{ title: tr('Our Community') }} />
+      <Stack.Screen name="license" options={{ title: tr('Open source license') }} />
+      <Stack.Screen name="privacy" options={{ title: tr('Privacy Policy') }} />
     </Stack>
   );
 }

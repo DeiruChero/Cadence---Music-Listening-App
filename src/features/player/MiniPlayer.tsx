@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { Artwork } from '@/shared/ui/Artwork';
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function MiniPlayer({ onOpen }: Props) {
+  const { meta } = useI18n();
   const { colors } = useAppTheme();
   const tracks = usePlayerStore((state) => state.tracks);
   const currentIndex = usePlayerStore((state) => state.currentIndex);
@@ -38,7 +40,7 @@ export function MiniPlayer({ onOpen }: Props) {
             {track.title}
           </Text>
           <Text numberOfLines={1} style={[styles.subtitle, { color: colors.muted }]}>
-            {track.artist}
+            {meta(track.artist)}
           </Text>
         </View>
         <Pressable onPress={togglePlay} hitSlop={10} style={styles.iconBtn}>

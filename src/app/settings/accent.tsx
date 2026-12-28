@@ -1,25 +1,14 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ACCENTS } from '@/core/theme';
+import { ACCENT_LABELS, ACCENTS } from '@/core/theme';
 import type { AccentColorId } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
-
-const LABELS: Record<AccentColorId, string> = {
-  golden: 'Golden',
-  red: 'Red',
-  blue: 'Blue',
-  green: 'Green',
-  yellow: 'Yellow',
-  silver: 'Silver',
-  purple: 'Purple',
-  magenta: 'Magenta',
-  cyan: 'Cyan',
-  orange: 'Orange',
-};
+import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function AccentScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
   const accentColor = useSettingsStore((state) => state.accentColor);
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
@@ -38,7 +27,7 @@ export default function AccentScreen() {
                 { backgroundColor: colors.surface, borderColor: selected ? ACCENTS[id].color : colors.border },
               ]}>
               <View style={[styles.swatch, { backgroundColor: ACCENTS[id].color }]} />
-              <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>{LABELS[id]}</Text>
+              <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>{tr(ACCENT_LABELS[id])}</Text>
             </Pressable>
           );
         })}

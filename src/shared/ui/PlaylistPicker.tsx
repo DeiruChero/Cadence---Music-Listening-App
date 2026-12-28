@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 
 import { addTracksToPlaylist, createPlaylist, getPlaylistIdsWithTracks } from '@/core/db/playlistRepo';
-import { formatCount } from '@/core/format';
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 type Props = {
   tracks: Track[];
@@ -14,6 +14,7 @@ type Props = {
 };
 
 export function PlaylistPicker({ tracks, onClose }: Props) {
+  const { tr, count } = useI18n();
   const { colors, onAccent } = useAppTheme();
   const playlists = useLibraryStore((state) => state.playlists);
   const refresh = useLibraryStore((state) => state.refresh);
@@ -32,7 +33,7 @@ export function PlaylistPicker({ tracks, onClose }: Props) {
     await addTracksToPlaylist(playlistId, trackIds);
     await refresh();
     if (Platform.OS === 'android') {
-      ToastAndroid.show(`Added to ${playlistName}`, ToastAndroid.SHORT);
+      ToastAndroid.show(tr('Added to {name}', { name: playlistName }), ToastAndroid.SHORT);
     }
     onClose();
   };
@@ -50,30 +51,30 @@ export function PlaylistPicker({ tracks, onClose }: Props) {
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       {/* The dialog sits near the top so the keyboard never covers it. */}
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('Close')} />
         <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.heading, { color: colors.text }]}>Add to playlist</Text>
+          <Text style={[styles.heading, { color: colors.text }]}>{tr('Add to playlist')}</Text>
           <Text numberOfLines={1} style={{ color: colors.muted }}>
-            {tracks.length === 1 ? tracks[0].title : formatCount(tracks.length, 'song')}
+            {tracks.length === 1 ? tracks[0].title : count(tracks.length, 'song')}
           </Text>
           <View style={styles.createRow}>
             <TextInput
               value={name}
               onChangeText={setName}
               onSubmitEditing={() => void createAndAdd()}
-              placeholder="New playlist name"
+              placeholder={tr('New playlist name')}
               placeholderTextColor={colors.muted}
               style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
             />
             <Pressable
               onPress={() => void createAndAdd()}
               style={[styles.create, { backgroundColor: colors.accent, opacity: name.trim() ? 1 : 0.5 }]}>
-              <Text style={{ color: onAccent, fontWeight: '700' }}>Create</Text>
+              <Text style={{ color: onAccent, fontWeight: '700' }}>{tr('Create')}</Text>
             </Pressable>
           </View>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {playlists.length === 0 ? (
-              <Text style={{ color: colors.muted, paddingVertical: 12 }}>No playlists yet.</Text>
+              <Text style={{ color: colors.muted, paddingVertical: 12 }}>{tr('No playlists yet.')}</Text>
             ) : null}
             {playlists.map((playlist) => {
               const added = containing.includes(playlist.id);
@@ -88,7 +89,7 @@ export function PlaylistPicker({ tracks, onClose }: Props) {
                     {playlist.name}
                   </Text>
                   <Text style={{ color: colors.muted, fontSize: 12 }}>
-                    {added ? 'Added' : formatCount(playlist.trackCount, 'song')}
+                    {added ? tr('Added') : count(playlist.trackCount, 'song')}
                   </Text>
                 </Pressable>
               );

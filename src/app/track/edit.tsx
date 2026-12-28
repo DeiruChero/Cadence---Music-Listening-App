@@ -11,11 +11,13 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { loadTrackDetails } from '@/features/library/trackDetails';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { AlbumArtViewer } from '@/shared/ui/AlbumArtViewer';
 import { Artwork } from '@/shared/ui/Artwork';
 import MusicLibrary from '../../../modules/music-library';
 
 export default function EditTrackScreen() {
+  const { tr } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, onAccent } = useAppTheme();
   const refresh = useLibraryStore((state) => state.refresh);
@@ -101,7 +103,7 @@ export default function EditTrackScreen() {
       };
       const result = await MusicLibrary?.writeTrackTags?.(track.id, JSON.stringify(payload));
       if (result && result !== 'ok') {
-        Alert.alert('Could not save tags', result);
+        Alert.alert(tr('Could not save tags'), tr(result));
         return;
       }
       await updateTrackTags(track.id, payload);
@@ -123,7 +125,7 @@ export default function EditTrackScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         <View style={styles.artRow}>
-          <Pressable onPress={() => setViewerOpen(true)} accessibilityLabel="View image">
+          <Pressable onPress={() => setViewerOpen(true)} accessibilityLabel={tr('View image')}>
             <Artwork
               uri={artworkDeleted ? null : (artworkUri ?? track.artworkUri)}
               trackId={artworkUri || artworkDeleted ? undefined : track.id}
@@ -133,37 +135,37 @@ export default function EditTrackScreen() {
           </Pressable>
           <View style={styles.artActions}>
             <Pressable onPress={() => void pickArt()} style={[styles.chip, { backgroundColor: colors.card }]}>
-              <Text style={{ color: colors.text, fontWeight: '700' }}>Change album art</Text>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Change album art')}</Text>
             </Pressable>
             <Pressable onPress={deleteArt} style={[styles.chip, { backgroundColor: colors.card }]}>
-              <Text style={{ color: colors.danger, fontWeight: '700' }}>Delete album art</Text>
+              <Text style={{ color: colors.danger, fontWeight: '700' }}>{tr('Delete album art')}</Text>
             </Pressable>
           </View>
         </View>
-        <Field label="Name" value={title} onChangeText={setTitle} colors={colors} />
-        <Field label="Album" value={album} onChangeText={setAlbum} colors={colors} />
-        <Field label="Artist" value={artist} onChangeText={setArtist} colors={colors} />
-        <Field label="Composer" value={composer} onChangeText={setComposer} colors={colors} />
-        <Field label="Genre" value={genre} onChangeText={setGenre} colors={colors} />
-        <Field label="Track number" value={trackNumber} onChangeText={setTrackNumber} colors={colors} keyboard="number-pad" />
-        <Field label="Disc number" value={discNumber} onChangeText={setDiscNumber} colors={colors} keyboard="number-pad" />
-        <Field label="Year" value={year} onChangeText={setYear} colors={colors} keyboard="number-pad" />
-        <Field label="Comment" value={comment} onChangeText={setComment} colors={colors} />
-        <Field label="Lyrics" value={lyrics} onChangeText={setLyrics} colors={colors} multiline />
+        <Field label={tr('Name')} value={title} onChangeText={setTitle} colors={colors} />
+        <Field label={tr('Album')} value={album} onChangeText={setAlbum} colors={colors} />
+        <Field label={tr('Artist')} value={artist} onChangeText={setArtist} colors={colors} />
+        <Field label={tr('Composer')} value={composer} onChangeText={setComposer} colors={colors} />
+        <Field label={tr('Genre')} value={genre} onChangeText={setGenre} colors={colors} />
+        <Field label={tr('Track number')} value={trackNumber} onChangeText={setTrackNumber} colors={colors} keyboard="number-pad" />
+        <Field label={tr('Disc number')} value={discNumber} onChangeText={setDiscNumber} colors={colors} keyboard="number-pad" />
+        <Field label={tr('Year')} value={year} onChangeText={setYear} colors={colors} keyboard="number-pad" />
+        <Field label={tr('Comment')} value={comment} onChangeText={setComment} colors={colors} />
+        <Field label={tr('Lyrics')} value={lyrics} onChangeText={setLyrics} colors={colors} multiline />
         <Field
-          label="Synced lyrics"
+          label={tr('Synced lyrics')}
           value={syncedLyrics}
           onChangeText={setSyncedLyrics}
           colors={colors}
           multiline
-          placeholder="[00:12.000] First line"
+          placeholder={`[00:12.000] ${tr('First line')}`}
         />
         <View style={styles.actions}>
           <Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: colors.card }]}>
-            <Text style={{ color: colors.text, fontWeight: '800' }}>Cancel</Text>
+            <Text style={{ color: colors.text, fontWeight: '800' }}>{tr('Cancel')}</Text>
           </Pressable>
           <Pressable onPress={() => void save()} style={[styles.button, { backgroundColor: colors.accent }]}>
-            <Text style={{ color: onAccent, fontWeight: '800' }}>{saving ? 'Saving…' : 'Save'}</Text>
+            <Text style={{ color: onAccent, fontWeight: '800' }}>{saving ? tr('Saving…') : tr('Save')}</Text>
           </Pressable>
         </View>
       </ScrollView>

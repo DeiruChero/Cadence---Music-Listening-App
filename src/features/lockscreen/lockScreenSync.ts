@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { AppState, DeviceEventEmitter } from 'react-native';
 
 import MusicLibrary from '../../../modules/music-library';
+import { translatePhrase } from '@/core/i18n';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
@@ -25,6 +26,9 @@ function publishState() {
       playing: player.isPlaying,
       pausedAt,
       hasTrack: player.tracks.length > 0,
+      title: translatePhrase(settings.language, 'Cadence Lock-Screen'),
+      launchText: translatePhrase(settings.language, 'Music controls above the lock screen'),
+      serviceText: translatePhrase(settings.language, 'Music controls can appear above the lock screen.'),
     }),
   );
 }

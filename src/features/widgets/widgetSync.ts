@@ -3,8 +3,9 @@ import { Directory, File } from 'expo-file-system';
 import { addUserInteractionListener, widgetsDirectory } from 'expo-widgets';
 
 import { formatDuration } from '@/core/format';
+import { translateMetadata, translatePhrase } from '@/core/i18n';
 import { ACCENTS } from '@/core/theme';
-import type { Track, WidgetControls, WidgetThemePreference } from '@/core/types';
+import type { LanguageId, Track, WidgetControls, WidgetThemePreference } from '@/core/types';
 import { artworkRevision, loadTrackArtwork, subscribeArtwork } from '@/features/library/artwork';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
@@ -14,7 +15,7 @@ import CadenceActionsWidget from '@/widgets/CadenceActionsWidget';
 import CadenceAdvancedWidget from '@/widgets/CadenceAdvancedWidget';
 import CadenceQueueWidget from '@/widgets/CadenceQueueWidget';
 import CadenceSimpleWidget from '@/widgets/CadenceSimpleWidget';
-import type { CadenceWidgetProps } from '@/widgets/cadenceWidgetUi';
+import { WIDGET_LABELS, type CadenceWidgetProps } from '@/widgets/cadenceWidgetUi';
 
 import MusicLibrary from '../../../modules/music-library';
 import { WIDGET_ICONS } from './widgetIconData';
@@ -36,6 +37,7 @@ let queueSource: Track[] | null = null;
 let queueOffsetCached = -1;
 let queueJsonCached = '[]';
 let queuePageOffset: number | null = null;
+let queueLanguage: LanguageId = 'en';
 
 function widgetRoot(): string {
   return widgetsDirectory ? widgetsDirectory.replace(/\/$/, '') : '';
@@ -139,19 +141,20 @@ function clip(value: string, length: number): string {
   return clean.length > length ? `${clean.slice(0, length - 1)}…` : clean;
 }
 
-function queueWindow(tracks: Track[], currentIndex: number) {
+function queueWindow(tracks: Track[], currentIndex: number, language: LanguageId) {
   const lastOffset = Math.max(0, tracks.length - QUEUE_LIMIT);
   const offset = Math.min(
     lastOffset,
     Math.max(0, queuePageOffset ?? Math.floor(Math.max(0, currentIndex - 5) / 20) * 20),
   );
-  if (tracks !== queueSource || offset !== queueOffsetCached) {
+  if (tracks !== queueSource || offset !== queueOffsetCached || language !== queueLanguage) {
+    queueLanguage = language;
     queueSource = tracks;
     queueOffsetCached = offset;
     queueJsonCached = JSON.stringify(
       tracks
         .slice(offset, offset + QUEUE_LIMIT)
-        .map((item) => [clip(item.title, 48), clip(item.artist, 32), formatDuration(item.durationMs)]),
+        .map((item) => [clip(item.title, 48), clip(translateMetadata(language, item.artist), 32), formatDuration(item.durationMs)]),
     );
   }
   return { queueOffset: offset, queueJson: queueJsonCached };
@@ -184,7 +187,10 @@ async function publishWidgets(): Promise<void> {
   const favorite = track ? useLibraryStore.getState().favoriteIds.has(track.id) : false;
   const colors = themeColors(settings.widgetTheme);
   const accent = ACCENTS[settings.accentColor] ?? ACCENTS.golden;
+  const language = settings.language;
+  const tr = (phrase: string) => translatePhrase(language, phrase);
   const surface = {
+    labelsJson: language === 'en' ? '{}' : JSON.stringify(Object.fromEntries(WIDGET_LABELS.map((label) => [label, tr(label)]))),
     background: withAlpha(colors.background, settings.widgetTransparency),
     text: colors.text,
     muted: colors.muted,
@@ -196,15 +202,15 @@ async function publishWidgets(): Promise<void> {
   const base = {
     ...surface,
     title: clip(track?.title ?? 'Cadence', 80),
-    artist: clip(track?.artist ?? 'Nothing playing', 60),
+    artist: clip(track ? translateMetadata(language, track.artist) : tr('Nothing playing'), 60),
     playing: player.isPlaying,
     favorite,
     artworkUri: art,
     divider: colors.divider,
-    queueName: 'Current Queue',
+    queueName: tr('Current Queue'),
     queueIndex: player.currentIndex,
     queueCount: player.tracks.length,
-    ...queueWindow(player.tracks, player.currentIndex),
+    ...queueWindow(player.tracks, player.currentIndex, language),
   };
   const key = JSON.stringify({ base, settings: [settings.widgetSimple, settings.widgetAdvanced, settings.widgetQueue] });
   if (key === lastKey) {
@@ -318,7 +324,8 @@ export function startWidgetSync(): void {
       state.widgetSimple !== previous.widgetSimple ||
       state.widgetAdvanced !== previous.widgetAdvanced ||
       state.widgetQueue !== previous.widgetQueue ||
-      state.accentColor !== previous.accentColor
+      state.accentColor !== previous.accentColor ||
+      state.language !== previous.language
     ) {
       scheduleRefresh();
     }

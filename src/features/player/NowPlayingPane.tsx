@@ -11,6 +11,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { Artwork } from '@/shared/ui/Artwork';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PlaylistPicker } from '@/shared/ui/PlaylistPicker';
@@ -26,6 +27,7 @@ const TAP_OPTIONS: { id: AlbumArtTapAction; label: string }[] = [
 ];
 
 export function NowPlayingPane() {
+  const { tr, meta, queueName } = useI18n();
   const { colors, onAccent } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -47,15 +49,15 @@ export function NowPlayingPane() {
     return (
       <EmptyState
         icon="headset-outline"
-        title="Nothing playing"
-        subtitle="Pick a song from your library, folder, album, or playlist."
+        title={tr('Nothing playing')}
+        subtitle={tr('Pick a song from your library, folder, album, or playlist.')}
       />
     );
   }
 
   const showLyrics = async () => {
     const text = (await MusicLibrary?.getTrackLyrics?.(track.id)) ?? null;
-    setLyrics(text?.trim() ? text : 'No lyrics found in this song.');
+    setLyrics(text?.trim() ? text : '');
   };
 
   const onArtTap = () => {
@@ -70,7 +72,7 @@ export function NowPlayingPane() {
     if (!uri) return;
     const saved = await MusicLibrary?.setCustomArtwork?.(track.id, uri);
     if (!saved) {
-      Alert.alert('Could not change album art');
+      Alert.alert(tr('Could not change album art'));
       return;
     }
     forgetTrackArtwork(track.id);
@@ -79,31 +81,31 @@ export function NowPlayingPane() {
   const saveArt = async () => {
     const uri = await loadTrackArtwork(track.id, track.artworkUri);
     if (!uri) {
-      Alert.alert('No album art to save');
+      Alert.alert(tr('No album art to save'));
       return;
     }
     const saved = await MusicLibrary?.saveImageToGallery?.(uri);
-    Alert.alert(saved ? 'Saved to gallery' : 'Could not save album art');
+    Alert.alert(saved ? tr('Saved to gallery') : tr('Could not save album art'));
   };
 
   return (
     <View style={styles.wrap}>
       <View style={styles.topRow}>
-        <Text numberOfLines={1} style={[styles.queueName, { color: colors.muted }]}>{player.queueName}</Text>
+        <Text numberOfLines={1} style={[styles.queueName, { color: colors.muted }]}>{queueName(player.queueName, player.sourceType)}</Text>
         <View style={styles.topActions}>
           <Pressable
             onPress={() => router.push({ pathname: '/track/info', params: { id: track.id } })}
             hitSlop={8}
-            accessibilityLabel="Song info">
+            accessibilityLabel={tr('Song info')}>
             <Ionicons name="information-circle-outline" size={22} color={colors.text} />
           </Pressable>
           <Pressable
             onPress={() => router.push({ pathname: '/track/edit', params: { id: track.id } })}
             hitSlop={8}
-            accessibilityLabel="Edit tags">
+            accessibilityLabel={tr('Edit tags')}>
             <Ionicons name="create-outline" size={22} color={colors.text} />
           </Pressable>
-          <Pressable onPress={() => router.push('/equalizer')} hitSlop={8} accessibilityLabel="Equalizer">
+          <Pressable onPress={() => router.push('/equalizer')} hitSlop={8} accessibilityLabel={tr('Equalizer')}>
             <Ionicons name="options-outline" size={22} color={colors.text} />
           </Pressable>
         </View>
@@ -120,33 +122,33 @@ export function NowPlayingPane() {
       <View style={styles.meta}>
         <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>{track.title}</Text>
         <Text numberOfLines={1} style={[styles.subtitle, { color: colors.muted }]}>
-          {track.artist} · {track.album}
+          {meta(track.artist)} · {meta(track.album)}
         </Text>
       </View>
       <SeekBar positionMs={player.positionMs} durationMs={player.durationMs} onSeek={(value) => void player.seekTo(value)} />
       <View style={styles.controls}>
-        <Pressable onPress={() => void player.toggleShuffle()} hitSlop={8} accessibilityLabel="Shuffle">
+        <Pressable onPress={() => void player.toggleShuffle()} hitSlop={8} accessibilityLabel={tr('Shuffle')}>
           <Ionicons name="shuffle" size={22} color={player.shuffle ? colors.accent : colors.muted} />
         </Pressable>
-        <Pressable onPress={player.previous} hitSlop={8} accessibilityLabel="Previous song">
+        <Pressable onPress={player.previous} hitSlop={8} accessibilityLabel={tr('Previous song')}>
           <Ionicons name="play-skip-back" size={28} color={colors.text} />
         </Pressable>
-        <Pressable onPress={() => void player.seekBy(-10000)} hitSlop={8} accessibilityLabel="Back 10 seconds">
+        <Pressable onPress={() => void player.seekBy(-10000)} hitSlop={8} accessibilityLabel={tr('Back 10 seconds')}>
           <MaterialIcons name="replay-10" size={32} color={colors.text} />
         </Pressable>
         <Pressable
           onPress={player.togglePlay}
-          accessibilityLabel={player.isPlaying ? 'Pause' : 'Play'}
+          accessibilityLabel={player.isPlaying ? tr('Pause') : tr('Play')}
           style={[styles.play, { backgroundColor: colors.accent }]}>
           <Ionicons name={player.isPlaying ? 'pause' : 'play'} size={30} color={onAccent} />
         </Pressable>
-        <Pressable onPress={() => void player.seekBy(10000)} hitSlop={8} accessibilityLabel="Forward 10 seconds">
+        <Pressable onPress={() => void player.seekBy(10000)} hitSlop={8} accessibilityLabel={tr('Forward 10 seconds')}>
           <MaterialIcons name="forward-10" size={32} color={colors.text} />
         </Pressable>
-        <Pressable onPress={player.next} hitSlop={8} accessibilityLabel="Next song">
+        <Pressable onPress={player.next} hitSlop={8} accessibilityLabel={tr('Next song')}>
           <Ionicons name="play-skip-forward" size={28} color={colors.text} />
         </Pressable>
-        <Pressable onPress={player.cycleRepeat} hitSlop={8} accessibilityLabel="Repeat">
+        <Pressable onPress={player.cycleRepeat} hitSlop={8} accessibilityLabel={tr('Repeat')}>
           <MaterialIcons
             name={player.repeatMode === 'one' ? 'repeat-one' : 'repeat'}
             size={24}
@@ -157,14 +159,14 @@ export function NowPlayingPane() {
       <View style={styles.footer}>
         <Pressable onPress={() => void toggleFavorite(track.id)} style={styles.footerBtn}>
           <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={favorite ? colors.accent : colors.text} />
-          <Text style={{ color: colors.text }}>Favorite</Text>
+          <Text style={{ color: colors.text }}>{tr('Favorite')}</Text>
         </Pressable>
         <View style={styles.footerRight}>
-          <Pressable onPress={() => setPickerTrack(track)} hitSlop={10} accessibilityLabel="Add to playlist">
+          <Pressable onPress={() => setPickerTrack(track)} hitSlop={10} accessibilityLabel={tr('Add to playlist')}>
             <MaterialIcons name="playlist-add" size={28} color={colors.text} />
           </Pressable>
           <Text style={{ color: colors.muted }}>
-            {player.repeatMode === 'one' ? 'Repeat one' : player.repeatMode === 'all' ? 'Repeat all' : 'Repeat off'}
+            {player.repeatMode === 'one' ? tr('Repeat one') : player.repeatMode === 'all' ? tr('Repeat all') : tr('Repeat off')}
           </Text>
         </View>
       </View>
@@ -179,7 +181,7 @@ export function NowPlayingPane() {
                 setViewerOpen(true);
               }}
               style={styles.sheetRow}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>View album art</Text>
+              <Text style={{ color: colors.text, fontSize: 16 }}>{tr('View album art')}</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -187,7 +189,7 @@ export function NowPlayingPane() {
                 void changeArt();
               }}
               style={styles.sheetRow}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>Change album art</Text>
+              <Text style={{ color: colors.text, fontSize: 16 }}>{tr('Change album art')}</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -196,7 +198,7 @@ export function NowPlayingPane() {
                 forgetTrackArtwork(track.id);
               }}
               style={styles.sheetRow}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>Delete album art</Text>
+              <Text style={{ color: colors.text, fontSize: 16 }}>{tr('Delete album art')}</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -204,7 +206,7 @@ export function NowPlayingPane() {
                 setTapMenuOpen(true);
               }}
               style={styles.sheetRow}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>When I tap on Album art...</Text>
+              <Text style={{ color: colors.text, fontSize: 16 }}>{tr('When I tap on Album art...')}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -221,7 +223,7 @@ export function NowPlayingPane() {
                   setTapMenuOpen(false);
                 }}
                 style={styles.sheetRow}>
-                <Text style={{ color: albumArtTap === option.id ? colors.accent : colors.text, fontSize: 16 }}>{option.label}</Text>
+                <Text style={{ color: albumArtTap === option.id ? colors.accent : colors.text, fontSize: 16 }}>{tr(option.label)}</Text>
                 {albumArtTap === option.id ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
               </Pressable>
             ))}
@@ -234,10 +236,10 @@ export function NowPlayingPane() {
           <Artwork uri={track.artworkUri} trackId={track.id} size={viewerSize} radius={0} />
           <View style={styles.viewerActions}>
             <Pressable onPress={() => void saveArt()} style={[styles.chip, { backgroundColor: colors.accent }]}>
-              <Text style={{ color: onAccent, fontWeight: '800' }}>Save to gallery</Text>
+              <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Save to gallery')}</Text>
             </Pressable>
             <Pressable onPress={() => setViewerOpen(false)} style={[styles.chip, { backgroundColor: colors.card }]}>
-              <Text style={{ color: colors.text, fontWeight: '700' }}>Close</Text>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Close')}</Text>
             </Pressable>
           </View>
         </View>
@@ -246,9 +248,9 @@ export function NowPlayingPane() {
       <Modal transparent animationType="fade" visible={lyrics != null} onRequestClose={() => setLyrics(null)}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={() => setLyrics(null)}>
           <View style={[styles.sheet, { backgroundColor: colors.surface, maxHeight: '70%', paddingBottom: insets.bottom + 20 }]}>
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>Lyrics</Text>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>{tr('Lyrics')}</Text>
             <ScrollView>
-              <Text style={{ color: colors.text, lineHeight: 22 }}>{lyrics}</Text>
+              <Text style={{ color: colors.text, lineHeight: 22 }}>{lyrics || tr('No lyrics found in this song.')}</Text>
             </ScrollView>
           </View>
         </Pressable>
@@ -323,6 +325,8 @@ const styles = StyleSheet.create({
   footer: {
     width: '100%',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     justifyContent: 'space-between',
     alignItems: 'center',
   },

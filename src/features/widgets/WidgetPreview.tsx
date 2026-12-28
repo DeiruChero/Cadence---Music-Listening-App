@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { WidgetControls } from '@/core/types';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 export type WidgetPreviewQueueItem = {
   number: number;
@@ -46,6 +47,7 @@ export function WidgetPreview({
   queueHeading,
   showQueue,
 }: Props) {
+  const { tr } = useI18n();
   const chip = text === '#1B1F24' ? 'rgba(27,31,36,0.08)' : 'rgba(255,255,255,0.12)';
   const icon = (name: IconName, color = text) => (
     <View style={styles.control}>
@@ -89,7 +91,7 @@ export function WidgetPreview({
         <View style={[styles.card, styles.queue, { backgroundColor: background }]}>
           <Text style={[styles.heading, { color: muted }]}>{queueHeading}</Text>
           {queueItems.length === 0 ? (
-            <Text style={[styles.heading, { color: muted }]}>Queue is empty</Text>
+            <Text style={[styles.heading, { color: muted }]}>{tr('Queue is empty')}</Text>
           ) : (
             queueItems.map((item) => (
               <View key={item.number} style={[styles.queueRow, item.current ? { backgroundColor: chip } : null]}>

@@ -3,8 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { WHATS_NEW } from '@/features/help/helpContent';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function WhatsNewScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
 
   return (
@@ -12,7 +14,7 @@ export default function WhatsNewScreen() {
       <ScrollView contentContainerStyle={styles.wrap}>
         {WHATS_NEW.map((item) => (
           <View key={item} style={[styles.card, { backgroundColor: colors.card }]}>
-            <Text style={[styles.text, { color: colors.text }]}>{item}</Text>
+            <Text style={[styles.text, { color: colors.text }]}>{tr(item)}</Text>
           </View>
         ))}
       </ScrollView>

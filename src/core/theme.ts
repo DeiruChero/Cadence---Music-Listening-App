@@ -84,3 +84,16 @@ export function resolveScheme(
   if (preference === 'dayNight') return hour >= 6 && hour < 18 ? 'light' : 'amoled';
   return system === 'light' ? 'light' : 'amoled';
 }
+
+export const ACCENT_LABELS: Record<AccentColorId, string> = {
+  golden: 'Golden',
+  red: 'Red',
+  blue: 'Blue',
+  green: 'Green',
+  yellow: 'Yellow',
+  silver: 'Silver',
+  purple: 'Purple',
+  magenta: 'Magenta',
+  cyan: 'Cyan',
+  orange: 'Orange',
+};

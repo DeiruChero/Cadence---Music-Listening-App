@@ -6,9 +6,11 @@ import { deletePlaylist, getPlaylistTracks, removeTrackFromPlaylist } from '@/co
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { TrackListScreen } from '@/shared/ui/TrackListScreen';
 
 export default function PlaylistScreen() {
+  const { tr } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const playlists = useLibraryStore((state) => state.playlists);
   const refresh = useLibraryStore((state) => state.refresh);
@@ -27,7 +29,7 @@ export default function PlaylistScreen() {
 
   return (
     <TrackListScreen
-      title={playlist?.name ?? 'Playlist'}
+      title={playlist?.name ?? tr('Playlist')}
       tracks={tracks}
       sourceType="playlist"
       sourceId={id ?? null}
@@ -40,17 +42,17 @@ export default function PlaylistScreen() {
         <Pressable
           onPress={() => router.push({ pathname: '/playlist/add', params: { id } })}
           style={[styles.addSongs, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.accent, fontWeight: '800' }}>+ Add songs</Text>
+          <Text style={{ color: colors.accent, fontWeight: '800' }}>+ {tr('Add songs')}</Text>
         </Pressable>
       }
       headerRight={
         <Pressable
           onPress={() => {
             if (!id) return;
-            Alert.alert('Delete playlist', `Delete ${playlist?.name ?? 'this playlist'}?`, [
-              { text: 'Cancel', style: 'cancel' },
+            Alert.alert(tr('Delete playlist'), tr('Delete {name}?', { name: playlist?.name ?? tr('this playlist') }), [
+              { text: tr('Cancel'), style: 'cancel' },
               {
-                text: 'Delete',
+                text: tr('Delete'),
                 style: 'destructive',
                 onPress: () => {
                   void deletePlaylist(id).then(refresh).then(() => router.back());
@@ -58,7 +60,7 @@ export default function PlaylistScreen() {
               },
             ]);
           }}>
-          <Text style={{ color: colors.danger, fontWeight: '700' }}>Delete</Text>
+          <Text style={{ color: colors.danger, fontWeight: '700' }}>{tr('Delete')}</Text>
         </Pressable>
       }
     />

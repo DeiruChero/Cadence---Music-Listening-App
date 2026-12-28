@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { deleteTracks } from '@/core/db/libraryRepo';
 import { exportTracksAsM3u, shareSongFiles } from '@/features/library/playlistExport';
-import { formatCount } from '@/core/format';
 import { sortSongs } from '@/core/songSort';
 import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { currentI18n, useI18n } from '@/shared/hooks/useI18n';
 
 import { PlaylistPicker } from './PlaylistPicker';
 import { SpeedPitchDialog } from './SpeedPitchDialog';
@@ -60,17 +60,19 @@ async function deletePermanently(tracks: Track[]) {
     // Android 11 and newer show a second, system-owned confirmation here.
     await MediaLibrary.deleteAssetsAsync(ids);
   } catch {
-    toast('Nothing was deleted');
+    toast(currentI18n().tr('Nothing was deleted'));
     return false;
   }
   usePlayerStore.getState().removeTracks(ids);
   await deleteTracks(ids);
   await useLibraryStore.getState().refresh();
-  toast(`Deleted ${formatCount(ids.length, 'song')}`);
+  const i18n = currentI18n();
+  toast(i18n.tr('Deleted {count}', { count: i18n.count(ids.length, 'song') }));
   return true;
 }
 
 export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
+  const { tr, count: formatCount } = useI18n();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const setTracksFavorite = useLibraryStore((state) => state.setTracksFavorite);
@@ -94,36 +96,36 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
 
   const favorite = (value: boolean) => {
     void setTracksFavorite(tracks.map((track) => track.id), value).then(() =>
-      toast(`${value ? 'Added' : 'Removed'} ${count} ${value ? 'to' : 'from'} favourites`),
+      toast(tr(value ? 'Added {count} to favourites' : 'Removed {count} from favourites', { count })),
     );
     onDone();
   };
 
   const actions: { label: string; icon: IconName; danger?: boolean; onPress: () => void }[] = [
-    { label: 'Play', icon: 'play', onPress: () => { play(tracks, false); onDone(); } },
-    { label: 'Shuffle & play', icon: 'shuffle', onPress: () => { play(tracks, true); onDone(); } },
-    { label: 'Advanced shuffle', icon: 'sparkles', onPress: () => { advancedShuffle(tracks); onDone(); } },
-    { label: 'Add to playlist', icon: 'add-circle-outline', onPress: () => setDialog('playlist') },
-    { label: 'Add to favourites', icon: 'heart', onPress: () => favorite(true) },
-    { label: 'Remove from favourites', icon: 'heart-dislike-outline', onPress: () => favorite(false) },
-    { label: 'Play speed & pitch', icon: 'speedometer-outline', onPress: () => setDialog('speed') },
+    { label: tr('Play'), icon: 'play', onPress: () => { play(tracks, false); onDone(); } },
+    { label: tr('Shuffle & play'), icon: 'shuffle', onPress: () => { play(tracks, true); onDone(); } },
+    { label: tr('Advanced shuffle'), icon: 'sparkles', onPress: () => { advancedShuffle(tracks); onDone(); } },
+    { label: tr('Add to playlist'), icon: 'add-circle-outline', onPress: () => setDialog('playlist') },
+    { label: tr('Add to favourites'), icon: 'heart', onPress: () => favorite(true) },
+    { label: tr('Remove from favourites'), icon: 'heart-dislike-outline', onPress: () => favorite(false) },
+    { label: tr('Play speed & pitch'), icon: 'speedometer-outline', onPress: () => setDialog('speed') },
     {
-      label: 'Share',
+      label: tr('Share'),
       icon: 'share-social-outline',
       onPress: () => {
         if (!shareSongFiles(tracks)) {
-          toast('Rebuild the app to enable sharing');
+          toast(tr('Rebuild the app to enable sharing'));
           return;
         }
         onDone();
       },
     },
     {
-      label: 'Export as .M3U',
+      label: tr('Export as .M3U'),
       icon: 'document-outline',
       onPress: () => {
         if (!exportTracksAsM3u(tracks)) {
-          toast('Rebuild the app to export a playlist');
+          toast(tr('Rebuild the app to export a playlist'));
           return;
         }
         onDone();
@@ -132,7 +134,7 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
     ...(onRemove
       ? [
           {
-            label: 'Remove from this playlist',
+            label: tr('Remove from this playlist'),
             icon: 'remove-circle-outline' as const,
             onPress: () => {
               void (async () => {
@@ -146,17 +148,17 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
         ]
       : []),
     {
-      label: 'Delete permanently',
+      label: tr('Delete permanently'),
       icon: 'trash',
       danger: true,
       onPress: () =>
         Alert.alert(
-          'Delete permanently?',
-          `Do you really want to delete ${count} from this device? This cannot be undone.`,
+          tr('Delete permanently?'),
+          tr('Do you really want to delete {count} from this device? This cannot be undone.', { count }),
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: tr('Cancel'), style: 'cancel' },
             {
-              text: 'Delete',
+              text: tr('Delete'),
               style: 'destructive',
               onPress: () => void deletePermanently(tracks).then((deleted) => (deleted ? onDone() : onClose())),
             },
@@ -168,9 +170,9 @@ export function SelectionActions({ tracks, onRemove, onClose, onDone }: Props) {
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Pressable style={styles.dismiss} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={styles.dismiss} onPress={onClose} accessibilityLabel={tr('Close')} />
         <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 8 }]}>
-          <Text style={[styles.title, { color: colors.text }]}>{count} selected</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{tr('{count} selected', { count })}</Text>
           <ScrollView>
             {actions.map((action) => {
               const color = action.danger ? colors.danger : colors.text;

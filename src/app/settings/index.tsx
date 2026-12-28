@@ -12,11 +12,11 @@ import { SettingsRow } from '@/shared/ui/SettingsRow';
 
 export default function SettingsScreen() {
   const { colors } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const language = useSettingsStore((state) => state.language);
   const languageLabel = LANGUAGES.find((item) => item.id === language)?.label ?? 'English';
   const [query, setQuery] = useState('');
-  const hits = useMemo(() => searchSettings(query), [query]);
+  const hits = useMemo(() => searchSettings(query, tr), [query, tr]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>

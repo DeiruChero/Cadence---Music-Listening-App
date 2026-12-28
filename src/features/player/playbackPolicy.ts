@@ -1,6 +1,7 @@
 import { AppState, DeviceEventEmitter, Platform, ToastAndroid } from 'react-native';
 
 import MusicLibrary from '../../../modules/music-library';
+import { translatePhrase } from '@/core/i18n';
 import type { HeadsetPressAction } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
@@ -55,7 +56,10 @@ export function playbackBlockedByVolume(): boolean {
     return false;
   }
   if (Platform.OS === 'android') {
-    ToastAndroid.show('Playback is blocked while the volume is 0', ToastAndroid.SHORT);
+    ToastAndroid.show(
+      translatePhrase(useSettingsStore.getState().language, 'Playback is blocked while the volume is 0'),
+      ToastAndroid.SHORT,
+    );
   }
   return true;
 }

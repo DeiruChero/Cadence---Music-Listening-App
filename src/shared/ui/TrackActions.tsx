@@ -8,6 +8,7 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { addTrackToPlaylist } from '@/core/db/playlistRepo';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 type Props = {
   track: Track | null;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function TrackActions({ track, onClose, onRemove }: Props) {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const playlists = useLibraryStore((state) => state.playlists);
@@ -36,27 +38,27 @@ export function TrackActions({ track, onClose, onRemove }: Props) {
         <Pressable style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 20 }]}>
           <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
           {onRemove ? (
-            <Action label="Remove from this playlist" onPress={() => void onRemove(track).then(onClose)} />
+            <Action label={tr('Remove from this playlist')} onPress={() => void onRemove(track).then(onClose)} />
           ) : null}
-          <Action label="Share" onPress={() => { shareSongFiles([track]); onClose(); }} />
-          <Action label="Export as .M3U" onPress={() => { exportTracksAsM3u([track]); onClose(); }} />
+          <Action label={tr('Share')} onPress={() => { shareSongFiles([track]); onClose(); }} />
+          <Action label={tr('Export as .M3U')} onPress={() => { exportTracksAsM3u([track]); onClose(); }} />
           <Action
-            label="Song info"
+            label={tr('Song info')}
             onPress={() => {
               onClose();
               router.push({ pathname: '/track/info', params: { id: track.id } });
             }}
           />
-          <Action label="Play next" onPress={() => void playNext(track).then(onClose)} />
-          <Action label="Add to queue" onPress={() => void addToQueue(track).then(onClose)} />
+          <Action label={tr('Play next')} onPress={() => void playNext(track).then(onClose)} />
+          <Action label={tr('Add to queue')} onPress={() => void addToQueue(track).then(onClose)} />
           <Action
-            label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+            label={favorite ? tr('Remove from favorites') : tr('Add to favorites')}
             onPress={() => void toggleFavorite(track.id).then(onClose)}
           />
           {playlists.map((playlist) => (
             <Action
               key={playlist.id}
-              label={`Add to ${playlist.name}`}
+              label={tr('Add to {name}', { name: playlist.name })}
               onPress={() =>
                 void addTrackToPlaylist(playlist.id, track.id)
                   .then(refresh)

@@ -7,6 +7,7 @@ import type { Track } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 import { Artwork } from './Artwork';
 
@@ -23,6 +24,7 @@ type Props = {
 export const TRACK_ROW_HEIGHT = 68;
 
 export const TrackRow = memo(function TrackRow({ track, index, onPress, onMore, onLongPress, selected }: Props) {
+  const { meta } = useI18n();
   const { colors } = useAppTheme();
   const activeId = usePlayerStore((state) => state.tracks[state.currentIndex]?.id);
   const toggleFavorite = useLibraryStore((state) => state.toggleTrackFavorite);
@@ -45,7 +47,7 @@ export const TrackRow = memo(function TrackRow({ track, index, onPress, onMore, 
           {track.title}
         </Text>
         <Text numberOfLines={1} style={[styles.subtitle, { color: colors.muted }]}>
-          {track.artist} · {track.album}
+          {meta(track.artist)} · {meta(track.album)}
         </Text>
       </View>
       <Text style={[styles.duration, { color: colors.muted }]}>{formatDuration(track.durationMs)}</Text>

@@ -31,7 +31,7 @@ export default function RootLayout() {
   const initializePlayer = usePlayerStore((state) => state.initialize);
   const hydrateEqualizer = useEqualizerStore((state) => state.hydrate);
   const { colors, scheme } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
 
   useEffect(() => {
     void (async () => {
@@ -76,7 +76,7 @@ export default function RootLayout() {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, gap: 12 }}>
         <ActivityIndicator color={colors.accent} />
-        <Text style={{ color: colors.muted }}>Loading Cadence…</Text>
+        <Text style={{ color: colors.muted }}>{tr('Loading Cadence…')}</Text>
       </View>
     );
   }
@@ -98,13 +98,13 @@ export default function RootLayout() {
         <Stack.Screen name="search" options={{ title: t('search') }} />
         <Stack.Screen name="settings" options={{ title: t('settings'), headerShown: false }} />
         <Stack.Screen name="now-playing" options={{ title: t('nowPlaying') }} />
-        <Stack.Screen name="track/edit" options={{ title: 'Edit tags' }} />
-        <Stack.Screen name="track/info" options={{ title: 'Song info' }} />
+        <Stack.Screen name="track/edit" options={{ title: tr('Edit tags') }} />
+        <Stack.Screen name="track/info" options={{ title: tr('Song info') }} />
         <Stack.Screen name="equalizer" options={{ title: t('equalizer') }} />
         <Stack.Screen name="sleep-timer" options={{ title: t('sleepTimer') }} />
         <Stack.Screen name="scan" options={{ title: t('scan') }} />
         <Stack.Screen name="help" options={{ headerShown: false }} />
-        <Stack.Screen name="widget-playlist" options={{ title: 'Add to playlists', headerShown: false }} />
+        <Stack.Screen name="widget-playlist" options={{ title: tr('Add to playlists'), headerShown: false }} />
         <Stack.Screen name="cadence-lock" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="shuffle" options={{ headerShown: false }} />
         <Stack.Screen name="resume" options={{ headerShown: false }} />

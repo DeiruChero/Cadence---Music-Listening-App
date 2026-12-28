@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function ScanScreen() {
   const { colors, onAccent } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const tracks = useLibraryStore((state) => state.tracks);
   const scanning = useLibraryStore((state) => state.scanning);
   const rescan = useLibraryStore((state) => state.rescan);
@@ -16,7 +16,7 @@ export default function ScanScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['bottom']}>
       <View style={styles.wrap}>
         <Text style={{ color: colors.muted }}>
-          {tracks.length} {t('songsIndexed')}
+          {tr('{count} songs indexed on this device', { count: tracks.length })}
         </Text>
         <Pressable
           onPress={() => void rescan()}

@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 import { Artwork } from './Artwork';
 
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function AlbumArtViewer({ visible, uri, trackId, onClose }: Props) {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
   const { width, height } = useWindowDimensions();
   const size = Math.floor(Math.min(width - 32, height - 160));
@@ -21,7 +23,7 @@ export function AlbumArtViewer({ visible, uri, trackId, onClose }: Props) {
       <View style={styles.viewer}>
         <Artwork uri={uri} trackId={trackId} size={size} radius={0} />
         <Pressable onPress={onClose} style={[styles.close, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>Close</Text>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Close')}</Text>
         </Pressable>
       </View>
     </Modal>

@@ -31,7 +31,7 @@ import { OverflowMenu } from '@/shared/ui/OverflowMenu';
 
 export default function HomeScreen() {
   const { colors, onAccent } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const permissionGranted = useLibraryStore((state) => state.permissionGranted);
   const error = useLibraryStore((state) => state.error);
   const tracks = useLibraryStore((state) => state.tracks);
@@ -214,11 +214,11 @@ export default function HomeScreen() {
           return false;
         }
         lastBackPress.current = Date.now();
-        ToastAndroid.show('Press BACK button again to exit', ToastAndroid.SHORT);
+        ToastAndroid.show(tr('Press BACK button again to exit'), ToastAndroid.SHORT);
         return true;
       });
       return () => subscription.remove();
-    }, [openTab, section, tabOrder]),
+    }, [openTab, section, tabOrder, tr]),
   );
 
   const renderPane = (id: TabId) => {
@@ -275,19 +275,19 @@ export default function HomeScreen() {
           icon="folder-open-outline"
           title={
             Platform.OS === 'web'
-              ? 'Open Cadence on Android'
+              ? tr('Open Cadence on Android')
               : expoGo
-                ? 'Use the Cadence app build'
-                : 'Allow music access'
+                ? tr('Use the Cadence app build')
+                : tr('Allow music access')
           }
           subtitle={
             Platform.OS === 'web'
-              ? 'Cadence is an offline Android music player. Run it on a device or emulator to scan local songs.'
+              ? tr('Cadence is an offline Android music player. Run it on a device or emulator to scan local songs.')
               : expoGo
-                ? 'Expo Go cannot access local music. From the project folder run npx expo run:android, then open Cadence.'
-                : 'Cadence plays songs already stored on this device. It never streams or downloads music.'
+                ? tr('Expo Go cannot access local music. From the project folder run npx expo run:android, then open Cadence.')
+                : tr('Cadence plays songs already stored on this device. It never streams or downloads music.')
           }
-          actionLabel={Platform.OS === 'web' || expoGo ? undefined : 'Grant access'}
+          actionLabel={Platform.OS === 'web' || expoGo ? undefined : tr('Grant access')}
           onAction={Platform.OS === 'web' || expoGo ? undefined : () => void requestAccess()}
         />
       </SafeAreaView>
@@ -301,14 +301,14 @@ export default function HomeScreen() {
           <View>
             <Text style={[styles.brand, { color: colors.text }]}>Cadence</Text>
             <Text style={{ color: colors.muted }}>
-              {tracks.length} {t('localSongs')}
+              {tr('{count} local songs', { count: tracks.length })}
             </Text>
           </View>
           <OverflowMenu />
         </View>
 
         {tabPosition === 'top' ? tabs : null}
-        {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: colors.danger }]}>{tr(error)}</Text> : null}
         <GestureDetector gesture={swipe}>
           <View style={[styles.body, { backgroundColor: colors.bg }]}>
             {(peer && peer !== section ? [section, peer] : [section])

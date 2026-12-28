@@ -58,7 +58,7 @@ export function formatBytes(size: number): string {
   return `${(size / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function formatDate(value: number | null): string {
+export function formatDate(value: number | null, locale?: string): string {
   if (!value) return 'Never';
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(locale && locale !== 'en-US' ? locale : undefined);
 }

@@ -4,18 +4,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 const clamp = (value: number) => Math.round(Math.min(Math.max(value, 0.5), 2) * 20) / 20;
 
 export default function SpeedPitchScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
   const speed = usePlayerStore((state) => state.playbackSpeed);
   const pitch = usePlayerStore((state) => state.playbackPitch);
   const setSpeedAndPitch = usePlayerStore((state) => state.setSpeedAndPitch);
 
   const rows = [
-    { label: 'Speed', value: speed, change: (value: number) => setSpeedAndPitch(value, pitch) },
-    { label: 'Pitch', value: pitch, change: (value: number) => setSpeedAndPitch(speed, value) },
+    { label: tr('Speed'), value: speed, change: (value: number) => setSpeedAndPitch(value, pitch) },
+    { label: tr('Pitch'), value: pitch, change: (value: number) => setSpeedAndPitch(speed, value) },
   ];
 
   return (
@@ -34,9 +36,9 @@ export default function SpeedPitchScreen() {
           </View>
         ))}
         <Pressable onPress={() => setSpeedAndPitch(1, 1)} style={[styles.reset, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>Reset</Text>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Reset')}</Text>
         </Pressable>
-        <Text style={{ color: colors.muted }}>Applies to all playback until you reset it.</Text>
+        <Text style={{ color: colors.muted }}>{tr('Applies to all playback until you reset it.')}</Text>
       </View>
     </SafeAreaView>
   );

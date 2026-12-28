@@ -25,6 +25,13 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
   const chip = props.chip || '#FFFFFF1F';
   const surface = props.background || '#101418E6';
   const iconDir = props.iconDir || '';
+  let labels: Record<string, string> = {};
+  try {
+    labels = JSON.parse(props.labelsJson || '{}');
+  } catch {
+    labels = {};
+  }
+  const tr = (phrase: string) => labels[phrase] || phrase;
   const glyphs: Record<string, string> = {
     search: '⌕',
     shuffle: '⇄',
@@ -55,12 +62,12 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
     );
 
   const actions = [
-    { target: 'shuffle', name: 'shuffle', label: 'Shuffle all' },
-    { target: 'resume', name: 'resume', label: 'Resume playback' },
-    { target: 'playPause', name: props.playing ? 'pause' : 'play', label: props.playing ? 'Pause' : 'Play' },
-    { target: 'next', name: 'next', label: 'Next' },
-    { target: 'previous', name: 'previous', label: 'Previous' },
-    { target: 'favorite', name: props.favorite ? 'favorite' : 'favoriteOutline', label: 'Favourite' },
+    { target: 'shuffle', name: 'shuffle', label: tr('Shuffle all') },
+    { target: 'resume', name: 'resume', label: tr('Resume playback') },
+    { target: 'playPause', name: props.playing ? 'pause' : 'play', label: props.playing ? tr('Pause') : tr('Play') },
+    { target: 'next', name: 'next', label: tr('Next') },
+    { target: 'previous', name: 'previous', label: tr('Previous') },
+    { target: 'favorite', name: props.favorite ? 'favorite' : 'favoriteOutline', label: tr('Favourite') },
   ];
 
   const circle = (target: string, name: string, label: string, px: number, primary: boolean) => (
@@ -81,7 +88,7 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
     const px = Math.max(28, Math.min(innerW, innerH));
     return (
       <Box contentAlignment="center" modifiers={root}>
-        {circle('search', 'search', 'Search', px, true)}
+        {circle('search', 'search', tr('Search'), px, true)}
       </Box>
     );
   }
@@ -93,14 +100,14 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
     <Row
       verticalAlignment="center"
       modifiers={[size(innerW, barH), background(barColor), cornerRadius(barH / 2), padding(12, 0, 12, 0), tap('search')]}>
-      {icon('search', 20, accent, 'Search')}
+      {icon('search', 20, accent, tr('Search'))}
       <Spacer modifiers={[size(8, 1)]} />
       <Text
         color={muted}
         maxLines={1}
         style={{ fontSize: 14 }}
         modifiers={[width(Math.max(20, innerW - 24 - 28))]}>
-        Search songs
+        {tr('Search songs')}
       </Text>
     </Row>
   );
@@ -115,10 +122,10 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
           <Row
             verticalAlignment="center"
             modifiers={[size(barW, barH), background(barColor), cornerRadius(barH / 2), padding(12, 0, 12, 0), tap('search')]}>
-            {icon('search', 20, accent, 'Search')}
+            {icon('search', 20, accent, tr('Search'))}
             <Spacer modifiers={[size(8, 1)]} />
             <Text color={muted} maxLines={1} style={{ fontSize: 14 }} modifiers={[width(Math.max(20, barW - 52))]}>
-              Search songs
+              {tr('Search songs')}
             </Text>
           </Row>
           {actions.slice(0, extra).map((item) => (
@@ -135,7 +142,7 @@ const CadenceActionsWidget = (props: CadenceActionsProps, environment: CadenceWi
   const columns = Math.max(1, Math.min(6, Math.floor((innerW + 8) / (px + 8))));
   const availableH = wide ? innerH - barH - 10 : innerH;
   const rows = Math.max(1, Math.min(7, Math.floor((availableH + 8) / (px + 8))));
-  const list = wide ? actions : [{ target: 'search', name: 'search', label: 'Search' }].concat(actions);
+  const list = wide ? actions : [{ target: 'search', name: 'search', label: tr('Search') }].concat(actions);
   const visible = list.slice(0, columns * rows);
   const lines: (typeof visible)[] = [];
   for (let index = 0; index < visible.length; index += columns) {

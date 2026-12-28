@@ -5,14 +5,15 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { addTracksToPlaylist, getPlaylistTracks } from '@/core/db/playlistRepo';
-import { formatCount } from '@/core/format';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { Artwork } from '@/shared/ui/Artwork';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { KeyboardArea } from '@/shared/ui/KeyboardArea';
 
 export default function AddSongsScreen() {
+  const { tr, count, meta } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, onAccent } = useAppTheme();
   const tracks = useLibraryStore((state) => state.tracks);
@@ -73,15 +74,15 @@ export default function AddSongsScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Add songs' }} />
+      <Stack.Screen options={{ title: tr('Add songs') }} />
       <KeyboardArea>
         <Pressable onPress={toggleAll} style={styles.selectAll}>
           <Ionicons name={allSelected ? 'checkbox' : 'square-outline'} size={22} color={colors.accent} />
-          <Text style={{ color: colors.text, fontWeight: '700' }}>Select all</Text>
+          <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Select all')}</Text>
         </Pressable>
         {visible.length === 0 ? (
           <View style={styles.safe}>
-            <EmptyState icon="search-outline" title="No songs" subtitle="Try a different search." />
+            <EmptyState icon="search-outline" title={tr('No songs')} subtitle={tr('Try a different search.')} />
           </View>
         ) : (
           <FlatList
@@ -104,7 +105,7 @@ export default function AddSongsScreen() {
                       {item.title}
                     </Text>
                     <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 12 }}>
-                      {added ? 'Already in playlist' : item.artist}
+                      {added ? tr('Already in playlist') : meta(item.artist)}
                     </Text>
                   </View>
                   <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={22} color={colors.accent} />
@@ -117,7 +118,7 @@ export default function AddSongsScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search songs"
+            placeholder={tr('Search songs')}
             placeholderTextColor={colors.muted}
             style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
           />
@@ -125,7 +126,7 @@ export default function AddSongsScreen() {
             onPress={() => void save()}
             style={[styles.add, { backgroundColor: colors.accent, opacity: selected.size ? 1 : 0.5 }]}>
             <Text style={{ color: onAccent, fontWeight: '800' }}>
-              {selected.size ? `Add ${formatCount(selected.size, 'song')}` : 'Add songs'}
+              {selected.size ? tr('Add {count}', { count: count(selected.size, 'song') }) : tr('Add songs')}
             </Text>
           </Pressable>
         </View>

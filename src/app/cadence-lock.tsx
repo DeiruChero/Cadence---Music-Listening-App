@@ -35,7 +35,10 @@ import { useI18n } from '@/shared/hooks/useI18n';
 
 const QUEUE_ROW_HEIGHT = 58;
 
-function formatLockDate(now: Date) {
+function formatLockDate(now: Date, locale: string) {
+  if (locale !== 'en-US') {
+    return now.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
   const month = now.toLocaleString('en-US', { month: 'short' });
   const weekday = now.toLocaleString('en-US', { weekday: 'short' });
   return `${month} ${now.getDate()}, ${weekday}`;
@@ -75,13 +78,14 @@ const QueueRow = memo(function QueueRow({
   active: boolean;
   onPress: () => void;
 }) {
+  const { meta } = useI18n();
   return (
     <LockPress label={track.title} onPress={onPress} style={[styles.queueRow, active ? styles.queueRowActive : null]}>
       <Text style={[styles.queueTitle, active ? styles.queueTitleActive : null]} numberOfLines={1}>
         {track.title}
       </Text>
       <Text style={styles.queueMeta} numberOfLines={1}>
-        {track.artist}
+        {meta(track.artist)}
       </Text>
     </LockPress>
   );
@@ -166,7 +170,7 @@ const LockQueuePanel = memo(function LockQueuePanel({
 });
 
 export default function CadenceLockScreen() {
-  const { t } = useI18n();
+  const { t, tr, meta, locale } = useI18n();
   const tracks = usePlayerStore((state) => state.tracks);
   const currentIndex = usePlayerStore((state) => state.currentIndex);
   const isPlaying = usePlayerStore((state) => state.isPlaying);
@@ -375,8 +379,8 @@ export default function CadenceLockScreen() {
               <View style={styles.topButton} />
             )}
             <View style={styles.clock}>
-              <Text style={styles.time}>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
-              <Text style={styles.date}>{formatLockDate(now)}</Text>
+              <Text style={styles.time}>{now.toLocaleTimeString(locale === 'en-US' ? [] : locale, { hour: 'numeric', minute: '2-digit' })}</Text>
+              <Text style={styles.date}>{formatLockDate(now, locale)}</Text>
             </View>
             {settings.lockScreenShowQueueLyrics ? (
               <LockPress label={t('lockScreenLyrics')} onPress={() => setShowLyrics((value) => !value)} style={styles.topButton}>
@@ -390,13 +394,13 @@ export default function CadenceLockScreen() {
           <View style={styles.center}>
             {showLyrics && settings.lockScreenShowQueueLyrics ? (
               <ScrollView style={styles.lyrics}>
-                <Text style={styles.lyricsText}>{lyrics ?? 'No lyrics found in this song.'}</Text>
+                <Text style={styles.lyricsText}>{lyrics ?? tr('No lyrics found in this song.')}</Text>
               </ScrollView>
             ) : (
               <>
-                <Text style={styles.title}>{track?.title ?? 'Nothing playing'}</Text>
-                <Text style={styles.meta}>{track?.artist ?? 'Cadence'}</Text>
-                <Text style={styles.meta}>{track?.album ?? ''}</Text>
+                <Text style={styles.title}>{track?.title ?? tr('Nothing playing')}</Text>
+                <Text style={styles.meta}>{track ? meta(track.artist) : 'Cadence'}</Text>
+                <Text style={styles.meta}>{track ? meta(track.album) : ''}</Text>
               </>
             )}
           </View>
@@ -413,21 +417,21 @@ export default function CadenceLockScreen() {
               <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={26} color={favorite ? '#E2A14A' : '#F4F1EA'} />
             </LockPress>
             {settings.lockScreenSeekButtons ? (
-              <LockPress label="Rewind" onPress={() => void seekBy(-10000)} style={styles.control}>
+              <LockPress label={tr('Rewind')} onPress={() => void seekBy(-10000)} style={styles.control}>
                 <Ionicons name="play-back" size={26} color="#F4F1EA" />
               </LockPress>
             ) : null}
-            <LockPress label="Previous" onPress={() => previous()} style={styles.control}>
+            <LockPress label={tr('Previous')} onPress={() => previous()} style={styles.control}>
               <Ionicons name="play-skip-back" size={28} color="#F4F1EA" />
             </LockPress>
-            <LockPress label={isPlaying ? 'Pause' : 'Play'} onPress={() => togglePlay()} style={styles.play}>
+            <LockPress label={isPlaying ? tr('Pause') : tr('Play')} onPress={() => togglePlay()} style={styles.play}>
               <Ionicons name={isPlaying ? 'pause' : 'play'} size={32} color="#101418" />
             </LockPress>
-            <LockPress label="Next" onPress={() => next()} style={styles.control}>
+            <LockPress label={tr('Next')} onPress={() => next()} style={styles.control}>
               <Ionicons name="play-skip-forward" size={28} color="#F4F1EA" />
             </LockPress>
             {settings.lockScreenSeekButtons ? (
-              <LockPress label="Fast forward" onPress={() => void seekBy(10000)} style={styles.control}>
+              <LockPress label={tr('Fast forward')} onPress={() => void seekBy(10000)} style={styles.control}>
                 <Ionicons name="play-forward" size={26} color="#F4F1EA" />
               </LockPress>
             ) : null}

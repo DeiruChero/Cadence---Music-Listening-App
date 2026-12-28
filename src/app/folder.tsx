@@ -2,10 +2,10 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { formatCount } from '@/core/format';
 import { CollectionList } from '@/features/library/CollectionList';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { TrackListScreen } from '@/shared/ui/TrackListScreen';
 
 function belongsTo(folderPath: string, current: string): boolean {
@@ -13,13 +13,15 @@ function belongsTo(folderPath: string, current: string): boolean {
 }
 
 export default function FolderScreen() {
+  const { tr, count, meta } = useI18n();
   const { path, mode } = useLocalSearchParams<{ path: string; mode?: string }>();
   const current = decodeURIComponent(path ?? '');
   const folders = useLibraryStore((state) => state.folders);
   const tracks = useLibraryStore((state) => state.tracks);
   const { colors } = useAppTheme();
   const linear = mode === 'linear';
-  const title = current.split('/').filter(Boolean).pop() ?? 'Folder';
+  const folderName = current.split('/').filter(Boolean).pop();
+  const title = folderName ?? 'Folder';
 
   const childFolders = useMemo(() => {
     if (linear) {
@@ -42,10 +44,10 @@ export default function FolderScreen() {
     return [...children.entries()].map(([name, trackCount]) => ({
       id: `${current}/${name}`,
       title: name,
-      subtitle: formatCount(trackCount, 'song'),
+      subtitle: count(trackCount, 'song'),
       icon: 'folder' as const,
     }));
-  }, [current, folders, linear]);
+  }, [count, current, folders, linear]);
 
   const folderTracks = tracks.filter((track) => track.folderPath === current);
   const nestedTracks = tracks.filter((track) => belongsTo(track.folderPath, current));
@@ -56,16 +58,16 @@ export default function FolderScreen() {
         ? [
             {
               id: '__songs__',
-              title: 'Songs in this folder',
-              subtitle: formatCount(folderTracks.length, 'song'),
+              title: tr('Songs in this folder'),
+              subtitle: count(folderTracks.length, 'song'),
               icon: 'musical-notes' as const,
             },
           ]
         : []),
       {
         id: '__all__',
-        title: 'Play all songs in this tree',
-        subtitle: formatCount(nestedTracks.length, 'song'),
+        title: tr('Play all songs in this tree'),
+        subtitle: count(nestedTracks.length, 'song'),
         icon: 'play' as const,
       },
       ...childFolders,
@@ -73,7 +75,7 @@ export default function FolderScreen() {
 
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Stack.Screen options={{ title, headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text }} />
+        <Stack.Screen options={{ title: folderName ? meta(title) : tr('Folder'), headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text }} />
         <CollectionList
           data={items}
           onPress={(item) => {

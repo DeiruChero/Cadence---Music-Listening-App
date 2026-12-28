@@ -3,19 +3,36 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 
-import { formatCount } from '@/core/format';
 import { createPlaylist } from '@/core/db/playlistRepo';
 import { deleteQueue } from '@/core/db/queueRepo';
+import type { QueueSourceType } from '@/core/types';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { SongList } from '@/shared/ui/SongList';
 
-import { albumSubtitle, CollectionList } from './CollectionList';
+import { CollectionList } from './CollectionList';
+
+const SOURCE_LABELS: Record<QueueSourceType, string> = {
+  songs: 'Songs',
+  album: 'Album',
+  artist: 'Artist',
+  genre: 'Genre',
+  folder: 'Folder',
+  playlist: 'Playlist',
+  favorites: 'Favourites',
+  recent: 'Recently played',
+  mostPlayed: 'Most played',
+  recentlyAdded: 'Recently added',
+  notPlayed: 'Not played',
+  custom: 'Custom',
+};
 
 export function FoldersPane() {
+  const { tr, count, meta } = useI18n();
   const folders = useLibraryStore((state) => state.folders);
   const folderView = useSettingsStore((state) => state.folderView);
 
@@ -23,8 +40,8 @@ export function FoldersPane() {
     if (folderView === 'linear') {
       return folders.map((folder) => ({
         id: folder.path,
-        title: folder.name,
-        subtitle: `${folder.path} · ${formatCount(folder.trackCount, 'song')}`,
+        title: meta(folder.name),
+        subtitle: `${folder.path} · ${count(folder.trackCount, 'song')}`,
         icon: 'folder' as const,
       }));
     }
@@ -39,14 +56,14 @@ export function FoldersPane() {
 
     return [...roots.values()].map((folder) => ({
       id: folder.path,
-      title: folder.name,
-      subtitle: formatCount(folder.trackCount, 'song'),
+      title: meta(folder.name),
+      subtitle: count(folder.trackCount, 'song'),
       icon: 'folder' as const,
     }));
-  }, [folderView, folders]);
+  }, [count, folderView, folders, meta]);
 
   if (items.length === 0) {
-    return <EmptyState icon="folder-outline" title="No folders" subtitle="Scanned songs will appear here by folder." />;
+    return <EmptyState icon="folder-outline" title={tr('No folders')} subtitle={tr('Scanned songs will appear here by folder.')} />;
   }
 
   return (
@@ -63,17 +80,18 @@ export function FoldersPane() {
 }
 
 export function AlbumsPane() {
+  const { tr, count, meta } = useI18n();
   const albums = useLibraryStore((state) => state.albums);
   if (albums.length === 0) {
-    return <EmptyState icon="disc-outline" title="No albums" subtitle="Album tags from your local files will show up here." />;
+    return <EmptyState icon="disc-outline" title={tr('No albums')} subtitle={tr('Album tags from your local files will show up here.')} />;
   }
 
   return (
     <CollectionList
       data={albums.map((album) => ({
         id: album.id,
-        title: album.title,
-        subtitle: albumSubtitle(album.artist, album.trackCount),
+        title: meta(album.title),
+        subtitle: `${meta(album.artist)} · ${count(album.trackCount, 'song')}`,
         artworkUri: album.artworkUri,
       }))}
       onPress={(item) => router.push({ pathname: '/album/[id]', params: { id: item.id } })}
@@ -82,17 +100,18 @@ export function AlbumsPane() {
 }
 
 export function ArtistsPane() {
+  const { tr, count, meta } = useI18n();
   const artists = useLibraryStore((state) => state.artists);
   if (artists.length === 0) {
-    return <EmptyState icon="person-outline" title="No artists" subtitle="Artist tags from your local files will show up here." />;
+    return <EmptyState icon="person-outline" title={tr('No artists')} subtitle={tr('Artist tags from your local files will show up here.')} />;
   }
 
   return (
     <CollectionList
       data={artists.map((artist) => ({
         id: artist.id,
-        title: artist.name,
-        subtitle: `${formatCount(artist.albumCount, 'album')} · ${formatCount(artist.trackCount, 'song')}`,
+        title: meta(artist.name),
+        subtitle: `${count(artist.albumCount, 'album')} · ${count(artist.trackCount, 'song')}`,
         icon: 'person' as const,
       }))}
       onPress={(item) => router.push({ pathname: '/artist/[id]', params: { id: item.id } })}
@@ -101,17 +120,18 @@ export function ArtistsPane() {
 }
 
 export function GenresPane() {
+  const { tr, count, meta } = useI18n();
   const genres = useLibraryStore((state) => state.genres);
   if (genres.length === 0) {
-    return <EmptyState icon="musical-notes-outline" title="No genres" subtitle="Genre tags from your local files will show up here." />;
+    return <EmptyState icon="musical-notes-outline" title={tr('No genres')} subtitle={tr('Genre tags from your local files will show up here.')} />;
   }
 
   return (
     <CollectionList
       data={genres.map((genre) => ({
         id: genre.id,
-        title: genre.name,
-        subtitle: formatCount(genre.trackCount, 'song'),
+        title: meta(genre.name),
+        subtitle: count(genre.trackCount, 'song'),
         icon: 'musical-notes' as const,
       }))}
       onPress={(item) => router.push({ pathname: '/genre/[id]', params: { id: item.id } })}
@@ -120,6 +140,7 @@ export function GenresPane() {
 }
 
 export function PlaylistsPane() {
+  const { tr, count } = useI18n();
   const { colors } = useAppTheme();
   const playlists = useLibraryStore((state) => state.playlists);
   const favorites = useLibraryStore((state) => state.favorites);
@@ -130,12 +151,12 @@ export function PlaylistsPane() {
   const [name, setName] = useState('');
 
   const smart = [
-    { id: 'all', title: 'All songs', subtitle: formatCount(tracks.length, 'song'), icon: 'musical-notes' as const },
-    { id: 'favorites', title: 'Favourites', subtitle: formatCount(favorites.length, 'song'), icon: 'heart' as const },
-    { id: 'recentlyAdded', title: 'Recently added', subtitle: formatCount(Math.min(tracks.length, 100), 'song'), icon: 'add-circle' as const },
-    { id: 'recent', title: 'Recently played', subtitle: formatCount(recents.length, 'song'), icon: 'time' as const },
-    { id: 'mostPlayed', title: 'Most played', subtitle: formatCount(mostPlayed.length, 'song'), icon: 'flame' as const },
-    { id: 'notPlayed', title: 'Not played', subtitle: formatCount(tracks.filter((track) => track.playCount === 0).length, 'song'), icon: 'ellipse-outline' as const },
+    { id: 'all', title: tr('All songs'), subtitle: count(tracks.length, 'song'), icon: 'musical-notes' as const },
+    { id: 'favorites', title: tr('Favourites'), subtitle: count(favorites.length, 'song'), icon: 'heart' as const },
+    { id: 'recentlyAdded', title: tr('Recently added'), subtitle: count(Math.min(tracks.length, 100), 'song'), icon: 'add-circle' as const },
+    { id: 'recent', title: tr('Recently played'), subtitle: count(recents.length, 'song'), icon: 'time' as const },
+    { id: 'mostPlayed', title: tr('Most played'), subtitle: count(mostPlayed.length, 'song'), icon: 'flame' as const },
+    { id: 'notPlayed', title: tr('Not played'), subtitle: count(tracks.filter((track) => track.playCount === 0).length, 'song'), icon: 'ellipse-outline' as const },
   ];
 
   return (
@@ -144,19 +165,19 @@ export function PlaylistsPane() {
         <TextInput
           value={name}
           onChangeText={setName}
-          placeholder="New playlist"
+          placeholder={tr('New playlist')}
           placeholderTextColor={colors.muted}
           style={[styles.input, { color: colors.text, backgroundColor: colors.card }]}
         />
         <Pressable
           onPress={() => {
-            void createPlaylist(name).then(() => {
+            void createPlaylist(name.trim() || tr('New playlist')).then(() => {
               setName('');
               return refresh();
             });
           }}
           style={[styles.createBtn, { backgroundColor: colors.accent }]}>
-          <Text style={styles.createText}>Create</Text>
+          <Text style={styles.createText}>{tr('Create')}</Text>
         </Pressable>
       </View>
       <CollectionList
@@ -165,7 +186,7 @@ export function PlaylistsPane() {
           ...playlists.map((playlist) => ({
             id: playlist.id,
             title: playlist.name,
-            subtitle: formatCount(playlist.trackCount, 'song'),
+            subtitle: count(playlist.trackCount, 'song'),
             icon: 'list' as const,
           })),
         ]}
@@ -182,6 +203,7 @@ export function PlaylistsPane() {
 }
 
 export function QueuesPane() {
+  const { tr, count, queueName } = useI18n();
   const { colors, onAccent } = useAppTheme();
   const queues = useLibraryStore((state) => state.queues);
   const libraryTracks = useLibraryStore((state) => state.tracks);
@@ -206,7 +228,7 @@ export function QueuesPane() {
             })
           }
           style={[styles.sortChip, { backgroundColor: colors.accent }]}>
-          <Text style={{ color: onAccent, fontWeight: '800' }}>Play all</Text>
+          <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Play all')}</Text>
         </Pressable>
         {(['current', 'saved'] as const).map((item) => (
           <Pressable
@@ -214,14 +236,14 @@ export function QueuesPane() {
             onPress={() => setTab(item)}
             style={[styles.sortChip, { backgroundColor: tab === item ? colors.accentSoft : colors.card }]}>
             <Text style={{ color: tab === item ? colors.accent : colors.muted, fontWeight: '700' }}>
-              {item === 'current' ? 'Current queue' : 'Saved queues'}
+              {item === 'current' ? tr('Current queue') : tr('Saved queues')}
             </Text>
           </Pressable>
         ))}
       </View>
       {tab === 'current' ? (
         tracks.length === 0 ? (
-          <EmptyState icon="list-outline" title="Queue is empty" subtitle="Play a folder, album, artist, or playlist to create a queue." />
+          <EmptyState icon="list-outline" title={tr('Queue is empty')} subtitle={tr('Play a folder, album, artist, or playlist to create a queue.')} />
         ) : (
           <SongList
             listKey="queue"
@@ -232,13 +254,13 @@ export function QueuesPane() {
           />
         )
       ) : queues.length === 0 ? (
-        <EmptyState icon="albums-outline" title="No saved queues" subtitle="Each folder, album, or playlist you play is stored as its own queue." />
+        <EmptyState icon="albums-outline" title={tr('No saved queues')} subtitle={tr('Each folder, album, or playlist you play is stored as its own queue.')} />
       ) : (
         <CollectionList
           data={queues.map((queue) => ({
             id: queue.id,
-            title: queue.name,
-            subtitle: `${formatCount(queue.trackIds.length, 'song')} · ${queue.sourceType}`,
+            title: queueName(queue.name, queue.sourceType),
+            subtitle: `${count(queue.trackIds.length, 'song')} · ${tr(SOURCE_LABELS[queue.sourceType] ?? 'Custom')}`,
             icon: 'albums' as const,
           }))}
           onPress={(item) => void restoreQueue(item.id).then(() => usePlayerStore.getState().togglePlay())}
@@ -248,13 +270,13 @@ export function QueuesPane() {
         <Pressable
           onPress={() => {
             const last = queues[0];
-            Alert.alert('Delete queue', `Remove ${last.name}?`, [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Delete', style: 'destructive', onPress: () => void deleteQueue(last.id).then(refresh) },
+            Alert.alert(tr('Delete queue'), tr('Remove {name}?', { name: queueName(last.name, last.sourceType) }), [
+              { text: tr('Cancel'), style: 'cancel' },
+              { text: tr('Delete'), style: 'destructive', onPress: () => void deleteQueue(last.id).then(refresh) },
             ]);
           }}
           style={styles.deleteHint}>
-          <Text style={{ color: colors.muted }}>Remove the most recently used saved queue</Text>
+          <Text style={{ color: colors.muted }}>{tr('Remove the most recently used saved queue')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -285,6 +307,7 @@ const styles = StyleSheet.create({
   },
   sortRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,

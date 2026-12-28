@@ -18,7 +18,7 @@ function pressLabel(action: HeadsetPressAction, t: (key: 'doNothing' | 'nextSong
 
 export default function HeadsetSettingsScreen() {
   const { colors } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const pauseWhenDisconnected = useSettingsStore((state) => state.pauseWhenDisconnected);
   const resumeOnlyIfPausedByDisconnect = useSettingsStore((state) => state.resumeOnlyIfPausedByDisconnect);
   const resumeOnBluetoothConnect = useSettingsStore((state) => state.resumeOnBluetoothConnect);
@@ -93,7 +93,7 @@ export default function HeadsetSettingsScreen() {
               <Text style={[styles.dialogBody, { color: colors.muted }]}>{t('headsetDeviceReason')}</Text>
             )}
             <Pressable onPress={() => setDialog(null)} style={styles.ok}>
-              <Text style={[styles.okLabel, { color: colors.accent }]}>OK</Text>
+              <Text style={[styles.okLabel, { color: colors.accent }]}>{tr('OK')}</Text>
             </Pressable>
           </View>
         </View>

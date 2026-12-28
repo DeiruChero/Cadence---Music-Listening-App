@@ -4,8 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FAQ_GROUPS } from '@/features/help/helpContent';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function FaqScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
   const [open, setOpen] = useState<string | null>(FAQ_GROUPS[0]?.items[0]?.question ?? null);
 
@@ -14,7 +16,7 @@ export default function FaqScreen() {
       <ScrollView contentContainerStyle={styles.wrap}>
         {FAQ_GROUPS.map((group) => (
           <View key={group.title} style={styles.group}>
-            <Text style={[styles.heading, { color: colors.accent }]}>{group.title}</Text>
+            <Text style={[styles.heading, { color: colors.accent }]}>{tr(group.title)}</Text>
             {group.items.map((item) => {
               const expanded = open === item.question;
               return (
@@ -22,8 +24,8 @@ export default function FaqScreen() {
                   key={item.question}
                   onPress={() => setOpen(expanded ? null : item.question)}
                   style={[styles.item, { borderBottomColor: colors.border }]}>
-                  <Text style={[styles.question, { color: colors.text }]}>{item.question}</Text>
-                  {expanded ? <Text style={[styles.answer, { color: colors.muted }]}>{item.answer}</Text> : null}
+                  <Text style={[styles.question, { color: colors.text }]}>{tr(item.question)}</Text>
+                  {expanded ? <Text style={[styles.answer, { color: colors.muted }]}>{tr(item.answer)}</Text> : null}
                 </Pressable>
               );
             })}

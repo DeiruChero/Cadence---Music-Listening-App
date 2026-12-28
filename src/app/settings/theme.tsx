@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ACCENT_LABELS } from '@/core/theme';
 import type { ThemePreference } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
@@ -10,7 +11,7 @@ import { SettingsRow } from '@/shared/ui/SettingsRow';
 
 export default function ThemeScreen() {
   const { colors } = useAppTheme();
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const theme = useSettingsStore((state) => state.theme);
   const setTheme = useSettingsStore((state) => state.setTheme);
   const accentColor = useSettingsStore((state) => state.accentColor);
@@ -36,7 +37,7 @@ export default function ThemeScreen() {
         ))}
         <SettingsRow
           title={t('accentColor')}
-          subtitle={accentColor}
+          subtitle={tr(ACCENT_LABELS[accentColor] ?? ACCENT_LABELS.golden)}
           onPress={() => router.push('/settings/accent')}
         />
       </ScrollView>

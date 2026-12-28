@@ -3,8 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LICENSE_SECTIONS } from '@/features/help/helpContent';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function LicenseScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
 
   return (
@@ -12,8 +14,8 @@ export default function LicenseScreen() {
       <ScrollView contentContainerStyle={styles.wrap}>
         {LICENSE_SECTIONS.map((section) => (
           <View key={section.title} style={styles.block}>
-            <Text style={[styles.title, { color: colors.text }]}>{section.title}</Text>
-            <Text style={[styles.body, { color: colors.muted }]}>{section.body}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{tr(section.title)}</Text>
+            <Text style={[styles.body, { color: colors.muted }]}>{tr(section.body)}</Text>
           </View>
         ))}
       </ScrollView>

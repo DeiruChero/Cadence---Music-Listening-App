@@ -6,10 +6,12 @@ import { usePlayerStore } from '@/features/player/playerStore';
 import { useLibraryStore } from '@/features/library/libraryStore';
 import { DEFAULT_LIST_SORT, useSortStore } from '@/features/library/sortStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { SongList } from '@/shared/ui/SongList';
 
 export function SongsPane() {
+  const { tr } = useI18n();
   const { colors, onAccent } = useAppTheme();
   const tracks = useLibraryStore((state) => state.tracks);
   const playCollection = usePlayerStore((state) => state.playCollection);
@@ -23,8 +25,8 @@ export function SongsPane() {
     return (
       <EmptyState
         icon="musical-notes-outline"
-        title="No songs found"
-        subtitle="Add audio files to this device, then scan the library again."
+        title={tr('No songs found')}
+        subtitle={tr('Add audio files to this device, then scan the library again.')}
       />
     );
   }
@@ -55,7 +57,7 @@ export function SongsPane() {
         <Pressable
           onPress={playAll}
           style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.accent }}>
-          <Text style={{ color: onAccent, fontWeight: '800' }}>Play all</Text>
+          <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Play all')}</Text>
         </Pressable>
       }
     />

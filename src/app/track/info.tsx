@@ -10,10 +10,12 @@ import { useLibraryStore } from '@/features/library/libraryStore';
 import { formatBytes, formatDate, loadTrackDetails, type TrackDetails } from '@/features/library/trackDetails';
 import { usePlayerStore } from '@/features/player/playerStore';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 import { AlbumArtViewer } from '@/shared/ui/AlbumArtViewer';
 import { Artwork } from '@/shared/ui/Artwork';
 
 export default function TrackInfoScreen() {
+  const { tr, meta, locale } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, onAccent } = useAppTheme();
   const refresh = useLibraryStore((state) => state.refresh);
@@ -44,27 +46,27 @@ export default function TrackInfoScreen() {
   const rows: [string, string][] = [
     ['Location', details?.location || `${track.folderPath}/${track.filename}`],
     ['Name', track.title],
-    ['Album', track.album],
-    ['Artist', track.artist],
-    ['Composer', track.composer],
-    ['Genre', track.genre],
+    ['Album', meta(track.album)],
+    ['Artist', meta(track.artist)],
+    ['Composer', meta(track.composer)],
+    ['Genre', meta(track.genre)],
     ['Track number', track.trackNumber ? String(track.trackNumber) : '—'],
     ['Disc number', details?.discNumber ? String(details.discNumber) : '—'],
     ['Year', track.year ? String(track.year) : '—'],
     ['Comment', details?.comment || '—'],
-    ['Lyrics', details?.lyrics ? 'Embedded' : 'None'],
-    ['Synced lyrics', details?.syncedLyrics ? 'Embedded' : 'None'],
+    ['Lyrics', details?.lyrics ? tr('Embedded') : tr('None')],
+    ['Synced lyrics', details?.syncedLyrics ? tr('Embedded') : tr('None')],
     ['Duration', formatDuration(track.durationMs)],
     ['Bitrate', details?.bitrate ? `${Math.round(details.bitrate / 1000)} kbps` : '—'],
     ['Sample rate', details?.sampleRate ? `${details.sampleRate} Hz` : '—'],
     ['Bits per sample', details?.bitsPerSample ? String(details.bitsPerSample) : '—'],
-    ['Format', details?.format || '—'],
-    ['Encoding', details?.encoding || '—'],
+    ['Format', tr(details?.format || '—')],
+    ['Encoding', tr(details?.encoding || '—')],
     ['Channels', details?.channels ? String(details.channels) : '—'],
-    ['Size', formatBytes(details?.size ?? 0)],
-    ['Date added', formatDate(track.dateAdded)],
-    ['Date modified', formatDate(track.dateModified)],
-    ['Last played', formatDate(track.lastPlayedAt)],
+    ['Size', tr(formatBytes(details?.size ?? 0))],
+    ['Date added', tr(formatDate(track.dateAdded, locale))],
+    ['Date modified', tr(formatDate(track.dateModified, locale))],
+    ['Last played', tr(formatDate(track.lastPlayedAt, locale))],
     ['Played', String(track.playCount)],
   ];
 
@@ -72,26 +74,26 @@ export default function TrackInfoScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.hero}>
-          <Pressable onPress={() => setViewerOpen(true)} accessibilityLabel="View image">
+          <Pressable onPress={() => setViewerOpen(true)} accessibilityLabel={tr('View image')}>
             <Artwork uri={track.artworkUri} trackId={track.id} size={88} radius={16} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: colors.text }]}>{track.title}</Text>
-            <Text style={{ color: colors.muted }}>{track.artist}</Text>
+            <Text style={{ color: colors.muted }}>{meta(track.artist)}</Text>
           </View>
         </View>
         {rows.map(([label, value]) => (
           <View key={label} style={[styles.row, { borderBottomColor: colors.border }]}>
-            <Text style={{ color: colors.muted }}>{label}</Text>
+            <Text style={{ color: colors.muted }}>{tr(label)}</Text>
             <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
           </View>
         ))}
         <Pressable
           onPress={() =>
-            Alert.alert('Clear playback history?', 'Play count and last played time for this song will be reset.', [
-              { text: 'Cancel', style: 'cancel' },
+            Alert.alert(tr('Clear playback history?'), tr('Play count and last played time for this song will be reset.'), [
+              { text: tr('Cancel'), style: 'cancel' },
               {
-                text: 'Clear',
+                text: tr('Clear'),
                 onPress: () => {
                   void clearTrackHistory(track.id).then(async () => {
                     const next = { ...track, playCount: 0, lastPlayedAt: null };
@@ -105,15 +107,15 @@ export default function TrackInfoScreen() {
             ])
           }
           style={[styles.button, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.text, fontWeight: '800' }}>Clear playback history</Text>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{tr('Clear playback history')}</Text>
         </Pressable>
         <Pressable
           onPress={() => router.push({ pathname: '/track/edit', params: { id: track.id } })}
           style={[styles.button, { backgroundColor: colors.accent }]}>
-          <Text style={{ color: onAccent, fontWeight: '800' }}>Edit tags</Text>
+          <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Edit tags')}</Text>
         </Pressable>
         <Pressable onPress={() => router.back()} style={[styles.button, { backgroundColor: colors.card }]}>
-          <Text style={{ color: colors.text, fontWeight: '800' }}>Cancel</Text>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>{tr('Cancel')}</Text>
         </Pressable>
       </ScrollView>
       <AlbumArtViewer visible={viewerOpen} uri={track.artworkUri} trackId={track.id} onClose={() => setViewerOpen(false)} />

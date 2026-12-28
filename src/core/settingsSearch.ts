@@ -54,12 +54,15 @@ export const SETTINGS_INDEX: SettingsHit[] = [
   { title: 'Resume when audio is un-muted', path: 'Settings › Audio › Volume', href: '/settings/volume', keywords: ['unmute', 'resume'] },
 ];
 
-export function searchSettings(query: string): SettingsHit[] {
+export function searchSettings(query: string, tr: (phrase: string) => string = (phrase) => phrase): SettingsHit[] {
   const needle = query.trim().toLowerCase();
   if (!needle) {
     return [];
   }
-  return SETTINGS_INDEX.filter((item) =>
-    [item.title, item.path, ...item.keywords].some((value) => value.toLowerCase().includes(needle)),
-  );
+  return SETTINGS_INDEX.flatMap((item) => {
+    const title = tr(item.title);
+    const path = item.path.split(' › ').map((part) => tr(part)).join(' › ');
+    const matches = [title, path, item.title, item.path, ...item.keywords].some((value) => value.toLowerCase().includes(needle));
+    return matches ? [{ ...item, title, path }] : [];
+  });
 }

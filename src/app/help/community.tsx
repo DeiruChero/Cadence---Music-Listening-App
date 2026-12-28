@@ -3,19 +3,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COMMUNITY_POINTS } from '@/features/help/helpContent';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { useI18n } from '@/shared/hooks/useI18n';
 
 export default function CommunityScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.wrap}>
         <Text style={[styles.lead, { color: colors.text }]}>
-          Cadence is made for people who want a simple, private music player.
+          {tr('Cadence is made for people who want a simple, private music player.')}
         </Text>
         {COMMUNITY_POINTS.map((point) => (
           <View key={point} style={[styles.row, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.point, { color: colors.text }]}>{point}</Text>
+            <Text style={[styles.point, { color: colors.text }]}>{tr(point)}</Text>
           </View>
         ))}
       </ScrollView>

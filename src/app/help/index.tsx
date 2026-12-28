@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { APP_BLURB, HELP_EMAIL } from '@/features/help/helpContent';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { currentI18n, useI18n } from '@/shared/hooks/useI18n';
 import { PressableScale } from '@/shared/ui/PressableScale';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 
@@ -38,7 +39,7 @@ async function openSocial(social: Social) {
   try {
     await Linking.openURL(social.url);
   } catch {
-    Alert.alert(`Could not open ${social.name}`, social.url);
+    Alert.alert(currentI18n().tr('Could not open {name}', { name: social.name }), social.url);
   }
 }
 
@@ -47,11 +48,13 @@ async function openMail(subject: string, body: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('No email app found', `Send your message to ${HELP_EMAIL}.`);
+    const { tr } = currentI18n();
+    Alert.alert(tr('No email app found'), tr('Send your message to {email}.', { email: HELP_EMAIL }));
   }
 }
 
 export default function HelpScreen() {
+  const { tr } = useI18n();
   const { colors } = useAppTheme();
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const build = Constants.expoConfig?.android?.versionCode ?? Constants.platform?.android?.versionCode ?? 1;
@@ -63,55 +66,55 @@ export default function HelpScreen() {
           <Image source={require('../../../assets/images/icon.png')} style={styles.icon} contentFit="cover" />
           <Text style={[styles.name, { color: colors.text }]}>Cadence</Text>
           <Text style={{ color: colors.muted }}>
-            Version {version} · Build {build}
+            {tr('Version {version} · Build {build}', { version, build })}
           </Text>
         </View>
 
-        <Text style={[styles.blurb, { color: colors.text }]}>{APP_BLURB}</Text>
+        <Text style={[styles.blurb, { color: colors.text }]}>{tr(APP_BLURB)}</Text>
 
-        <SettingsRow title="What's new" onPress={() => router.push('/help/whats-new')} />
-        <SettingsRow title="Frequently asked questions" onPress={() => router.push('/help/faq')} />
+        <SettingsRow title={tr('What\'s new')} onPress={() => router.push('/help/whats-new')} />
+        <SettingsRow title={tr('Frequently asked questions')} onPress={() => router.push('/help/faq')} />
 
-        <Text style={[styles.section, { color: colors.muted }]}>Follow</Text>
+        <Text style={[styles.section, { color: colors.muted }]}>{tr('Follow')}</Text>
         {SOCIALS.map((item) => (
           <PressableScale
             key={item.name}
             disabled={!item.url}
             accessibilityRole="link"
-            accessibilityLabel={item.url ? `${item.name}, ${item.handle}` : `${item.name}, link coming later`}
+            accessibilityLabel={item.url ? `${item.name}, ${item.handle}` : `${item.name}, ${tr('Link coming later')}`}
             onPress={() => void openSocial(item)}
             style={[styles.social, { borderBottomColor: colors.border }]}>
             <Ionicons name={item.icon} size={20} color={colors.text} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.socialName, { color: colors.text }]}>{item.name}</Text>
-              <Text style={{ color: colors.muted }}>{item.handle ?? 'Link coming later'}</Text>
+              <Text style={{ color: colors.muted }}>{item.handle ?? tr('Link coming later')}</Text>
             </View>
             {item.url ? <Ionicons name="open-outline" size={18} color={colors.muted} /> : null}
           </PressableScale>
         ))}
 
-        <SettingsRow title="Like this app?" subtitle="Coming later" onPress={() => undefined} />
+        <SettingsRow title={tr('Like this app?')} subtitle={tr('Coming later')} onPress={() => undefined} />
         <SettingsRow
-          title="Share"
+          title={tr('Share')}
           onPress={() => {
             void Share.share({
-              message: 'Cadence is a music listening app focused on efficiency, performance, and simplicity.',
+              message: tr('Cadence is a music listening app focused on efficiency, performance, and simplicity.'),
             });
           }}
         />
         <SettingsRow
-          title="Feedback"
+          title={tr('Feedback')}
           subtitle={HELP_EMAIL}
-          onPress={() => void openMail('Cadence feedback', 'Hi Nitansh,\n\n')}
+          onPress={() => void openMail(tr('Cadence feedback'), `${tr('Hi Nitansh,')}\n\n`)}
         />
         <SettingsRow
-          title="Report Bugs"
+          title={tr('Report Bugs')}
           subtitle={HELP_EMAIL}
-          onPress={() => void openMail('Cadence bug report', 'What happened:\n\nSteps to reproduce:\n\n')}
+          onPress={() => void openMail(tr('Cadence bug report'), `${tr('What happened:')}\n\n${tr('Steps to reproduce:')}\n\n`)}
         />
-        <SettingsRow title="Our Community" onPress={() => router.push('/help/community')} />
-        <SettingsRow title="Open source license" onPress={() => router.push('/help/license')} />
-        <SettingsRow title="Privacy Policy" onPress={() => router.push('/help/privacy')} />
+        <SettingsRow title={tr('Our Community')} onPress={() => router.push('/help/community')} />
+        <SettingsRow title={tr('Open source license')} onPress={() => router.push('/help/license')} />
+        <SettingsRow title={tr('Privacy Policy')} onPress={() => router.push('/help/privacy')} />
 
         <View style={styles.credit}>
           <View style={[styles.avatar, { backgroundColor: colors.card }]}>
