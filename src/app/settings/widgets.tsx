@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Appearance, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatDuration } from '@/core/format';
 import type { WidgetControls, WidgetThemePreference } from '@/core/types';
 import { loadTrackArtwork } from '@/features/library/artwork';
 import { useLibraryStore } from '@/features/library/libraryStore';
@@ -106,9 +107,14 @@ export default function WidgetSettingsScreen() {
   const previewMuted = dark ? '#9AA3AD' : '#66707A';
   const previewSurface = previewBackground === '#101418' ? '16,20,24' : '246,243,238';
   const previewFill = `rgba(${previewSurface},${(100 - widgetTransparency) / 100})`;
-  const queueLines =
-    tracks.slice(currentIndex, currentIndex + 6).map((item, index) => `${index === 0 ? 'Now' : 'Next'}: ${item.title}`) ||
-    [];
+  const queueStart = Math.max(0, Math.min(currentIndex - 1, tracks.length - 5));
+  const queueItems = tracks.slice(queueStart, queueStart + 5).map((item, offset) => ({
+    number: queueStart + offset + 1,
+    title: item.title,
+    artist: item.artist,
+    duration: formatDuration(item.durationMs),
+    current: queueStart + offset === currentIndex,
+  }));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
@@ -155,8 +161,10 @@ export default function WidgetSettingsScreen() {
           background={previewFill}
           text={previewText}
           muted={previewMuted}
+          accent={colors.accent}
           controls={controls}
-          queueLines={selected.showQueue ? (queueLines.length ? queueLines : ['Queue is empty']) : queueLines}
+          queueItems={queueItems}
+          queueHeading={tracks.length ? `Current Queue (${currentIndex + 1}/${tracks.length})` : 'Current Queue'}
           showQueue={selected.showQueue}
         />
         <ControlToggles kind={selected.kind} controls={controls} showSeek={selected.showSeek} />

@@ -1,4 +1,7 @@
+export type CadenceWidgetVariant = 'simple' | 'advanced' | 'queue';
+
 export type CadenceWidgetProps = {
+  variant: CadenceWidgetVariant;
   title: string;
   artist: string;
   playing: boolean;
@@ -7,11 +10,20 @@ export type CadenceWidgetProps = {
   background: string;
   text: string;
   muted: string;
+  accent: string;
+  onAccent: string;
+  chip: string;
+  divider: string;
+  iconDir: string;
   showArt: boolean;
   showPlaylist: boolean;
   showFavorite: boolean;
   showSeek: boolean;
-  queueText: string;
+  queueName: string;
+  queueIndex: number;
+  queueCount: number;
+  queueOffset: number;
+  queueJson: string;
 };
 
 export type CadenceWidgetEnvironment = {
@@ -25,4 +37,37 @@ export type CadenceActionsProps = {
   favorite: boolean;
   background: string;
   text: string;
+  muted: string;
+  accent: string;
+  onAccent: string;
+  chip: string;
+  iconDir: string;
 };
+
+export function defaultCadenceWidgetProps(variant: CadenceWidgetVariant): CadenceWidgetProps {
+  return {
+    variant,
+    title: 'Cadence',
+    artist: 'Nothing playing',
+    playing: false,
+    favorite: false,
+    artworkUri: '',
+    background: '#101418E6',
+    text: '#F4F1EA',
+    muted: '#9AA3AD',
+    accent: '#E2A14A',
+    onAccent: '#1B1F24',
+    chip: '#FFFFFF1F',
+    divider: '#FFFFFF1A',
+    iconDir: '',
+    showArt: true,
+    showPlaylist: variant !== 'simple',
+    showFavorite: variant !== 'simple',
+    showSeek: false,
+    queueName: 'Current Queue',
+    queueIndex: 0,
+    queueCount: 0,
+    queueOffset: 0,
+    queueJson: '[]',
+  };
+}

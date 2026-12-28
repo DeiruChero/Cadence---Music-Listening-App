@@ -5,6 +5,8 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -209,6 +211,33 @@ class MusicLibraryModule : Module() {
     }
 
     null
+  }
+
+  // Home screen widgets reject updates that carry large bitmaps.
+  @JS
+  suspend fun writeWidgetArtwork(sourceUri: String, destinationUri: String, size: Int): Boolean = withContext(Dispatchers.IO) {
+    try {
+      val bytes = openSourceStream(androidContext, sourceUri)?.use { it.readBytes() } ?: return@withContext false
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+      val shortest = minOf(bounds.outWidth, bounds.outHeight)
+      if (shortest <= 0) return@withContext false
+      var sample = 1
+      while (shortest / (sample * 2) >= size) sample *= 2
+      val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        ?: return@withContext false
+      val side = minOf(decoded.width, decoded.height)
+      val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+      val target = minOf(side, size)
+      val scaled = if (target < side) Bitmap.createScaledBitmap(square, target, target, true) else square
+      val path = Uri.parse(destinationUri).path ?: return@withContext false
+      val destination = File(path)
+      destination.parentFile?.mkdirs()
+      destination.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+      true
+    } catch (_: Exception) {
+      false
+    }
   }
 
   @JS

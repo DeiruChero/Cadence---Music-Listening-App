@@ -5,6 +5,7 @@ import type { NativeAudioTrack } from './MusicLibrary.types';
 declare class MusicLibraryModule extends NativeModule {
   getAudioTracks(): Promise<NativeAudioTrack[]>;
   getTrackArtwork?(trackId: string): Promise<string | null>;
+  writeWidgetArtwork?(sourceUri: string, destinationUri: string, size: number): Promise<boolean>;
   getPlaybackEnvironment?(): {
     volume: number;
     maxVolume: number;
