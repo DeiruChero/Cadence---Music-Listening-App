@@ -27,6 +27,7 @@ object HeadsetBridge {
   private var wiredConnected = false
   private var outputsReady = false
   private var lastButtonDownTime = 0L
+  private var environmentWatch: Runnable? = null
   @Volatile
   var onActionQueued: (() -> Unit)? = null
   private val resolvePress = Runnable { resolvePresses() }
@@ -65,6 +66,47 @@ object HeadsetBridge {
     }
     startSession(app)
     startDeviceCallback(app)
+    startEnvironmentWatch(app)
+  }
+
+  fun isInCall(audio: AudioManager): Boolean {
+    val mode = audio.mode
+    if (mode == AudioManager.MODE_IN_CALL ||
+      mode == AudioManager.MODE_IN_COMMUNICATION ||
+      mode == AudioManager.MODE_RINGTONE) {
+      return true
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && mode == AudioManager.MODE_CALL_SCREENING) {
+      return true
+    }
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+      (mode == AudioManager.MODE_CALL_REDIRECT || mode == AudioManager.MODE_COMMUNICATION_REDIRECT)
+  }
+
+  // JS timers stop while the app is in the background, so call and volume changes are pushed from here.
+  private fun startEnvironmentWatch(context: Context) {
+    if (environmentWatch != null) {
+      return
+    }
+    val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    val watch = object : Runnable {
+      private var last = ""
+      override fun run() {
+        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val muted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audio.isStreamMute(AudioManager.STREAM_MUSIC)
+        val next = "${isInCall(audio)}:${muted || volume == 0}"
+        if (last.isNotEmpty() && next != last) {
+          enqueue("environment")
+          if (last.startsWith("true") && next.startsWith("false")) {
+            handler.postDelayed({ enqueue("environment") }, 1500)
+          }
+        }
+        last = next
+        handler.postDelayed(this, 400)
+      }
+    }
+    environmentWatch = watch
+    handler.post(watch)
   }
 
   @Synchronized

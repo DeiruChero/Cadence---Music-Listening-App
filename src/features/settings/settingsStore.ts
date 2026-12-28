@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   minDurationMs: 15000,
   resumeOnLaunch: true,
   folderView: 'hierarchical',
+  pauseDuringCalls: true,
   resumeAfterCall: true,
   audioFocusLevel: 3,
   gaplessPlayback: true,
@@ -70,6 +71,7 @@ type SettingsState = AppSettings & {
   setTabOrder: (tabOrder: TabId[]) => Promise<void>;
   setFolderView: (folderView: AppSettings['folderView']) => Promise<void>;
   setResumeOnLaunch: (resumeOnLaunch: boolean) => Promise<void>;
+  setPauseDuringCalls: (pauseDuringCalls: boolean) => Promise<void>;
   setResumeAfterCall: (resumeAfterCall: boolean) => Promise<void>;
   setAudioFocusLevel: (audioFocusLevel: number) => Promise<void>;
   setGaplessPlayback: (gaplessPlayback: boolean) => Promise<void>;
@@ -242,6 +244,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ resumeOnLaunch });
     await persist(next);
   },
+  setPauseDuringCalls: async (pauseDuringCalls) => {
+    await savePatch(get, set, { pauseDuringCalls });
+  },
   setResumeAfterCall: async (resumeAfterCall) => {
     const next = { ...pickSettings(get()), resumeAfterCall };
     set({ resumeAfterCall });
@@ -344,6 +349,7 @@ function pickSettings(state: SettingsState): AppSettings {
     minDurationMs: state.minDurationMs,
     resumeOnLaunch: state.resumeOnLaunch,
     folderView: state.folderView,
+    pauseDuringCalls: state.pauseDuringCalls,
     resumeAfterCall: state.resumeAfterCall,
     audioFocusLevel: state.audioFocusLevel,
     gaplessPlayback: state.gaplessPlayback,

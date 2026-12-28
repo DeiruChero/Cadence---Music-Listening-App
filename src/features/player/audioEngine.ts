@@ -94,7 +94,7 @@ export async function configureAudioSession(): Promise<void> {
     shouldPlayInBackground: true,
     interruptionMode: 'doNotMix',
   });
-  // Phone calls take transient focus. Cadence keeps playing through them.
+  // Cadence handles phone calls itself so pausing and resuming follow the user's settings.
   try {
     requireNativeModule<AudioNative>('ExpoAudio').setIgnoreTransientAudioFocusLoss?.(true);
   } catch {

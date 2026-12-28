@@ -1,10 +1,10 @@
-import { DeviceEventEmitter, Platform, ToastAndroid } from 'react-native';
+import { AppState, DeviceEventEmitter, Platform, ToastAndroid } from 'react-native';
 
 import MusicLibrary from '../../../modules/music-library';
 import type { HeadsetPressAction } from '@/core/types';
 import { useSettingsStore } from '@/features/settings/settingsStore';
 
-import { fadeEngineVolume, getPlaylist, setEngineVolume } from './audioEngine';
+import { fadeEngineVolume, getPlaylist, onPlaylistCreated, setEngineVolume } from './audioEngine';
 
 type Environment = {
   volume: number;
@@ -16,6 +16,9 @@ let monitor: ReturnType<typeof setInterval> | null = null;
 let pausedForMute = false;
 let pausedByDisconnect = false;
 let wasInCall = false;
+let playingBeforeCall = false;
+let lastPlayingAt = 0;
+let resumeRetryUntil = 0;
 let fading = false;
 let lastBluetooth = false;
 let lastWired = false;
@@ -35,10 +38,11 @@ function readEnvironment(): Environment | null {
 }
 
 function targetVolume(env: Environment | null): number {
-  if (!env?.inCall) {
+  const settings = useSettingsStore.getState();
+  if (!env?.inCall || settings.pauseDuringCalls) {
     return 1;
   }
-  return useSettingsStore.getState().audioFocusLevel / 5;
+  return settings.audioFocusLevel / 5;
 }
 
 export function playbackBlockedByVolume(): boolean {
@@ -61,7 +65,8 @@ export async function beginPlayback(): Promise<boolean> {
     return false;
   }
   const env = readEnvironment();
-  const fadeInMs = useSettingsStore.getState().fadeInMs;
+  // Fade steps rely on JS timers, which stop while the app is in the background.
+  const fadeInMs = AppState.currentState === 'active' ? useSettingsStore.getState().fadeInMs : 0;
   const volume = targetVolume(env);
   if (fadeInMs > 0) {
     setEngineVolume(0);
@@ -78,8 +83,10 @@ export async function beginPlayback(): Promise<boolean> {
 }
 
 export async function pausePlayback(): Promise<void> {
+  lastPlayingAt = 0;
+  resumeRetryUntil = 0;
   const engine = getPlaylist();
-  const fadeOutMs = useSettingsStore.getState().fadeOutMs;
+  const fadeOutMs = AppState.currentState === 'active' ? useSettingsStore.getState().fadeOutMs : 0;
   if (fadeOutMs > 0 && engine.playing) {
     fading = true;
     await fadeEngineVolume(engine.volume, 0, fadeOutMs);
@@ -198,16 +205,17 @@ export function startPlaybackMonitor(handlers: {
     // Headset monitoring is available after the native build includes it.
   }
   const drainHeadsetActions = () => {
-    for (let step = 0; step < 8; step += 1) {
+    for (let step = 0; step < 12; step += 1) {
       const headsetAction = MusicLibrary?.consumeHeadsetAction?.() ?? '';
       if (!headsetAction) {
         break;
       }
-      handleHeadsetAction(headsetAction, handlers);
+      if (headsetAction !== 'environment') {
+        handleHeadsetAction(headsetAction, handlers);
+      }
     }
   };
-  DeviceEventEmitter.addListener('CadenceHeadsetAction', drainHeadsetActions);
-  monitor = setInterval(() => {
+  const checkEnvironment = () => {
     drainHeadsetActions();
 
     const settings = useSettingsStore.getState();
@@ -224,21 +232,42 @@ export function startPlaybackMonitor(handlers: {
     if (settings.pauseWhenMuted && silent && handlers.isPlaying()) {
       pausedForMute = true;
       handlers.pause();
-    } else if (settings.resumeWhenUnmuted && pausedForMute && !silent) {
+    } else if (settings.resumeWhenUnmuted && pausedForMute && !silent && !(env.inCall && settings.pauseDuringCalls)) {
       pausedForMute = false;
       handlers.resume();
     }
 
-    if (wasInCall && !env.inCall) {
+    if (env.inCall && !wasInCall) {
+      // Android may already have stopped playback a moment before reporting the call.
+      playingBeforeCall = handlers.isPlaying() || Date.now() - lastPlayingAt < 3000;
+      if (settings.pauseDuringCalls && handlers.isPlaying()) {
+        const engine = getPlaylist();
+        engine.pause();
+        lastPlayingAt = 0;
+        setEngineVolume(targetVolume(env));
+      }
+    } else if (wasInCall && !env.inCall) {
       if (settings.resumeAfterCall) {
-        if (!handlers.isPlaying() && !silent) {
+        if (playingBeforeCall && !handlers.isPlaying() && !silent) {
           handlers.resume();
+          resumeRetryUntil = Date.now() + 2500;
         }
       } else if (handlers.isPlaying()) {
         handlers.pause();
       }
+      playingBeforeCall = false;
+    } else if (resumeRetryUntil > 0 && !env.inCall) {
+      if (handlers.isPlaying() || Date.now() > resumeRetryUntil) {
+        resumeRetryUntil = 0;
+      } else if (settings.resumeAfterCall && !silent && resumeRetryUntil - Date.now() < 1500) {
+        resumeRetryUntil = 0;
+        handlers.resume();
+      }
     }
     wasInCall = env.inCall;
+    if (!env.inCall && handlers.isPlaying()) {
+      lastPlayingAt = Date.now();
+    }
 
     const outputs = readOutputs();
     if (outputs) {
@@ -276,5 +305,14 @@ export function startPlaybackMonitor(handlers: {
         blockAutoplayUntil = 0;
       }
     }
-  }, 400);
+  };
+  DeviceEventEmitter.addListener('CadenceHeadsetAction', checkEnvironment);
+  onPlaylistCreated((engine) => {
+    engine.addListener('playlistStatusUpdate', (status) => {
+      if (status.playing && !wasInCall) {
+        lastPlayingAt = Date.now();
+      }
+    });
+  });
+  monitor = setInterval(checkEnvironment, 400);
 }

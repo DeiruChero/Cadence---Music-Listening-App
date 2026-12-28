@@ -1,4 +1,4 @@
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSettingsStore } from '@/features/settings/settingsStore';
@@ -10,6 +10,8 @@ import { SettingsToggle } from '@/shared/ui/SettingsToggle';
 export default function AudioFocusScreen() {
   const { colors } = useAppTheme();
   const { t } = useI18n();
+  const pauseDuringCalls = useSettingsStore((state) => state.pauseDuringCalls);
+  const setPauseDuringCalls = useSettingsStore((state) => state.setPauseDuringCalls);
   const resumeAfterCall = useSettingsStore((state) => state.resumeAfterCall);
   const setResumeAfterCall = useSettingsStore((state) => state.setResumeAfterCall);
   const audioFocusLevel = useSettingsStore((state) => state.audioFocusLevel);
@@ -18,21 +20,36 @@ export default function AudioFocusScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
       <ScrollView>
-        <SettingsToggle title={t('playDuringCalls')} subtitle={t('alwaysOn')} value disabled />
+        <SettingsToggle
+          title={t('pauseDuringCalls')}
+          subtitle={pauseDuringCalls ? undefined : t('pauseDuringCallsOff')}
+          value={pauseDuringCalls}
+          onValueChange={(value) => void setPauseDuringCalls(value)}
+        />
         <SettingsToggle
           title={t('resumeAfterCall')}
           value={resumeAfterCall}
           onValueChange={(value) => void setResumeAfterCall(value)}
         />
-        {[1, 2, 3, 4, 5].map((level) => (
-          <SettingsRow
-            key={level}
-            title={`${t('audioLevel')} ${level}`}
-            selected={audioFocusLevel === level}
-            onPress={() => void setAudioFocusLevel(level)}
-          />
-        ))}
+        {pauseDuringCalls ? null : (
+          <>
+            <Text style={[styles.heading, { color: colors.accent }]}>{t('audioLevelDuringCalls')}</Text>
+            {[1, 2, 3, 4, 5].map((level) => (
+              <SettingsRow
+                key={level}
+                title={`${t('audioLevel')} ${level}`}
+                subtitle={`${level * 20}%`}
+                selected={audioFocusLevel === level}
+                onPress={() => void setAudioFocusLevel(level)}
+              />
+            ))}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  heading: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6, fontSize: 13, fontWeight: '800' },
+});

@@ -42,7 +42,7 @@ export const SETTINGS_INDEX: SettingsHit[] = [
   { title: 'Cadence lock-screen', path: 'Settings', href: '/settings/lock-screen', keywords: ['lock', 'screen', 'lockscreen'] },
   { title: 'Play speed and Pitch', path: 'Settings › Audio', href: '/settings/speed-pitch', keywords: ['speed', 'pitch'] },
   { title: 'Audio focus', path: 'Settings › Audio', href: '/settings/audio-focus', keywords: ['focus', 'call'] },
-  { title: 'Play music during phone calls', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['call', 'phone'] },
+  { title: 'Pause music during phone calls', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['call', 'phone', 'pause'] },
   { title: 'Resume after call ends', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['resume', 'call'] },
   { title: 'Audio level', path: 'Settings › Audio › Audio focus', href: '/settings/audio-focus', keywords: ['level', 'call'] },
   { title: 'Gapless playback', path: 'Settings › Audio', href: '/settings/audio', keywords: ['gapless'] },

@@ -251,11 +251,7 @@ class MusicLibraryModule : Module() {
     } else {
       volume == 0
     }
-    val mode = audio.mode
-    val inCall = mode == AudioManager.MODE_IN_CALL ||
-      mode == AudioManager.MODE_IN_COMMUNICATION ||
-      mode == AudioManager.MODE_RINGTONE
-    return PlaybackEnvironmentRecord(volume, maxVolume, muted, inCall)
+    return PlaybackEnvironmentRecord(volume, maxVolume, muted, HeadsetBridge.isInCall(audio))
   }
 
   @JS

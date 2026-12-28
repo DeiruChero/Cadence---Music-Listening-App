@@ -8,14 +8,39 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { APP_BLURB, HELP_EMAIL } from '@/features/help/helpContent';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
+import { PressableScale } from '@/shared/ui/PressableScale';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 
-const SOCIALS = [
-  { name: 'Instagram', icon: 'logo-instagram' as const },
-  { name: 'X', icon: 'logo-twitter' as const },
-  { name: 'Facebook', icon: 'logo-facebook' as const },
-  { name: 'YouTube', icon: 'logo-youtube' as const },
+type Social = {
+  name: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  handle?: string;
+  url?: string;
+};
+
+const SOCIALS: Social[] = [
+  { name: 'Instagram', icon: 'logo-instagram', handle: '@nitansh_koshta', url: 'https://www.instagram.com/nitansh_koshta' },
+  { name: 'X', icon: 'logo-x', handle: '@Deiru_Chero', url: 'https://x.com/Deiru_Chero' },
+  { name: 'Facebook', icon: 'logo-facebook', handle: 'Nitansh Koshta', url: 'https://www.facebook.com/share/1EVyCx3W6E/' },
+  {
+    name: 'LinkedIn',
+    icon: 'logo-linkedin',
+    handle: 'Nitansh Koshta',
+    url: 'https://www.linkedin.com/in/nitansh-koshta-3a171224a',
+  },
+  { name: 'YouTube', icon: 'logo-youtube' },
 ];
+
+async function openSocial(social: Social) {
+  if (!social.url) {
+    return;
+  }
+  try {
+    await Linking.openURL(social.url);
+  } catch {
+    Alert.alert(`Could not open ${social.name}`, social.url);
+  }
+}
 
 async function openMail(subject: string, body: string) {
   const url = `mailto:${HELP_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -49,13 +74,20 @@ export default function HelpScreen() {
 
         <Text style={[styles.section, { color: colors.muted }]}>Follow</Text>
         {SOCIALS.map((item) => (
-          <View key={item.name} style={[styles.social, { borderBottomColor: colors.border }]}>
+          <PressableScale
+            key={item.name}
+            disabled={!item.url}
+            accessibilityRole="link"
+            accessibilityLabel={item.url ? `${item.name}, ${item.handle}` : `${item.name}, link coming later`}
+            onPress={() => void openSocial(item)}
+            style={[styles.social, { borderBottomColor: colors.border }]}>
             <Ionicons name={item.icon} size={20} color={colors.text} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.socialName, { color: colors.text }]}>{item.name}</Text>
-              <Text style={{ color: colors.muted }}>Link coming later</Text>
+              <Text style={{ color: colors.muted }}>{item.handle ?? 'Link coming later'}</Text>
             </View>
-          </View>
+            {item.url ? <Ionicons name="open-outline" size={18} color={colors.muted} /> : null}
+          </PressableScale>
         ))}
 
         <SettingsRow title="Like this app?" subtitle="Coming later" onPress={() => undefined} />

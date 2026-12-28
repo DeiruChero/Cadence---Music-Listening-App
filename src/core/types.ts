@@ -158,6 +158,7 @@ export type AppSettings = {
   minDurationMs: number;
   resumeOnLaunch: boolean;
   folderView: 'hierarchical' | 'linear';
+  pauseDuringCalls: boolean;
   resumeAfterCall: boolean;
   audioFocusLevel: number;
   gaplessPlayback: boolean;
