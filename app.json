@@ -44,7 +44,7 @@
         "POST_NOTIFICATIONS",
         "WAKE_LOCK"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "output": "single",

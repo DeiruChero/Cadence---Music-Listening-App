@@ -11,9 +11,11 @@ type Props = {
   trackId?: string;
   size: number;
   radius?: number;
+  // Shows the whole image inside these bounds instead of cropping it to a square.
+  fit?: { width: number; height: number };
 };
 
-export function Artwork({ uri, trackId, size, radius = 10 }: Props) {
+export function Artwork({ uri, trackId, size, radius = 10, fit }: Props) {
   const { colors } = useAppTheme();
   const [resolvedState, setResolved] = useState<string | null>(trackId ? null : (uri ?? null));
   const [seenTrackId, setSeenTrackId] = useState(trackId);
@@ -41,15 +43,34 @@ export function Artwork({ uri, trackId, size, radius = 10 }: Props) {
     };
   }, [trackId, uri, revision]);
 
+  const [aspect, setAspect] = useState<{ key: string; ratio: number } | null>(null);
+  const cacheKey = trackId ? `track-${trackId}-${revision}` : (resolved ?? '');
+  let frameWidth = size;
+  let frameHeight = size;
+  if (fit && resolved) {
+    const ratio = aspect?.key === cacheKey ? aspect.ratio : 1;
+    frameWidth = Math.floor(Math.min(fit.width, fit.height * ratio));
+    frameHeight = Math.floor(frameWidth / ratio);
+  }
+
   return (
-    <View style={[styles.wrap, { width: size, height: size, borderRadius: radius, backgroundColor: colors.card }]}>
+    <View style={[styles.wrap, { width: frameWidth, height: frameHeight, borderRadius: radius, backgroundColor: colors.card }]}>
       {resolved ? (
         <Image
           recyclingKey={trackId ?? resolved}
           cachePolicy="memory-disk"
-          source={{ uri: resolved, cacheKey: trackId ? `track-${trackId}-${revision}` : resolved }}
-          style={{ width: size, height: size, borderRadius: radius }}
-          contentFit="cover"
+          source={{ uri: resolved, cacheKey }}
+          style={{ width: frameWidth, height: frameHeight, borderRadius: radius }}
+          contentFit={fit ? 'contain' : 'cover'}
+          onLoad={
+            fit
+              ? ({ source }) => {
+                  if (source.width > 0 && source.height > 0) {
+                    setAspect({ key: cacheKey, ratio: source.width / source.height });
+                  }
+                }
+              : undefined
+          }
           transition={120}
         />
       ) : (

@@ -22,7 +22,7 @@ export function AlbumArtViewer({ visible, uri, trackId, onClose }: Props) {
   return (
     <AppModal visible={visible} animationType="fade" onRequestClose={onClose}>
       <View style={styles.viewer}>
-        <Artwork uri={uri} trackId={trackId} size={size} radius={0} />
+        <Artwork uri={uri} trackId={trackId} size={size} radius={0} fit={{ width: width - 32, height: height - 200 }} />
         <Pressable onPress={onClose} style={[styles.close, { backgroundColor: colors.card }]}>
           <Text style={{ color: colors.text, fontWeight: '700' }}>{tr('Close')}</Text>
         </Pressable>

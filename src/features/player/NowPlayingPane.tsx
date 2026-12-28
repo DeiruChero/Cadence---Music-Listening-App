@@ -39,7 +39,8 @@ export function NowPlayingPane() {
   const setAlbumArtTap = useSettingsStore((state) => state.setAlbumArtTap);
   const track = player.tracks[player.currentIndex];
   const favorite = useLibraryStore((state) => (track ? state.favoriteIds.has(track.id) : false));
-  const [artSize, setArtSize] = useState(0);
+  const [artBounds, setArtBounds] = useState({ width: 0, height: 0 });
+  const artSize = Math.min(artBounds.width, artBounds.height);
   const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [tapMenuOpen, setTapMenuOpen] = useState(false);
@@ -113,10 +114,12 @@ export function NowPlayingPane() {
       </View>
       <View
         style={styles.artArea}
-        onLayout={({ nativeEvent: { layout } }) => setArtSize(Math.floor(Math.min(layout.width, layout.height, 360)))}>
+        onLayout={({ nativeEvent: { layout } }) =>
+          setArtBounds({ width: Math.floor(Math.min(layout.width, 360)), height: Math.floor(Math.min(layout.height, 360)) })
+        }>
         {artSize > 40 ? (
           <Pressable onPress={onArtTap} onLongPress={() => setMenuOpen(true)} delayLongPress={280}>
-            <Artwork uri={track.artworkUri} trackId={track.id} size={artSize} radius={24} />
+            <Artwork uri={track.artworkUri} trackId={track.id} size={artSize} radius={24} fit={artBounds} />
           </Pressable>
         ) : null}
       </View>
@@ -234,7 +237,13 @@ export function NowPlayingPane() {
 
       <AppModal visible={viewerOpen} animationType="fade" onRequestClose={() => setViewerOpen(false)}>
         <View style={[styles.viewer, { backgroundColor: '#000' }]}>
-          <Artwork uri={track.artworkUri} trackId={track.id} size={viewerSize} radius={0} />
+          <Artwork
+            uri={track.artworkUri}
+            trackId={track.id}
+            size={viewerSize}
+            radius={0}
+            fit={{ width: width - 32, height: height - 200 }}
+          />
           <View style={styles.viewerActions}>
             <Pressable onPress={() => void saveArt()} style={[styles.chip, { backgroundColor: colors.accent }]}>
               <Text style={{ color: onAccent, fontWeight: '800' }}>{tr('Save to gallery')}</Text>
